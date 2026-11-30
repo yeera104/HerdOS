@@ -118,7 +118,7 @@ const $=s=>document.querySelector(s);
 const esc=v=>v==null?"":String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=d=>d?String(d).slice(0,10).split("-").reverse().join("."):"—";
 const ROLE={zootechnician:"Зоотехник",veterinarian:"Ветврач",operator:"Оператор",manager:"Руководитель",demo_master:"Мастер",demo_admin:"Администратор"};
-const S={token:null,user:null,perms:[],tab:"herd",searchSeq:0,demoRole:"master"};
+const S={token:null,user:null,perms:[],tab:"herd",searchSeq:0,demoRole:"master",authMode:"demo"};
 const API_BASE=String(window.HERDOS_API_BASE||"").replace(/\/+$/,"");
 
 function apiUrl(path){
@@ -130,6 +130,11 @@ async function api(path,opt={}){
   opt.headers=Object.assign({},opt.headers||{}); if(S.token) opt.headers.Authorization="Bearer "+S.token;
   let r=await fetch(apiUrl(path),opt);
   if(r.status===401&&S.token){
+    if(S.authMode==="owner"){
+      S.token=null;
+      await selectDemoRole(S.demoRole);
+      throw new Error("Сессия владельца завершилась. Войдите снова, чтобы продолжить загрузку.");
+    }
     const session=await requestDemoSession(S.demoRole);
     S.token=session.access_token; S.user=session.user; S.perms=session.permissions;
     opt.headers.Authorization="Bearer "+S.token;
@@ -155,7 +160,29 @@ async function requestDemoSession(role){
 async function selectDemoRole(role){
   const session=await requestDemoSession(role);
   S.token=session.access_token; S.user=session.user; S.perms=session.permissions;
-  S.demoRole=role; S.tab="herd"; renderShell();
+  S.demoRole=role; S.authMode="demo"; S.tab="herd"; renderShell();
+}
+async function ownerLogin(){
+  const error=$("#owner-login-error");
+  const button=$("#owner-login");
+  button.disabled=true;
+  button.textContent="Проверяю доступ…";
+  try{
+    const r=await fetch(apiUrl("/api/auth/login"),{
+      method:"POST",
+      headers:{"Content-Type":"application/x-www-form-urlencoded"},
+      body:new URLSearchParams({username:$("#owner-username").value,password:$("#owner-password").value})
+    });
+    const body=await jsonResponse(r);
+    if(!r.ok) throw new Error(body.detail||"Не удалось войти");
+    if(!body.permissions.includes("import:run")) throw new Error("У этой учётной записи нет права на импорт");
+    S.token=body.access_token; S.user=body.user; S.perms=body.permissions; S.authMode="owner"; S.tab="import";
+    renderShell();
+  }catch(e){
+    error.textContent=e.message;
+    button.disabled=false;
+    button.textContent="Войти и загрузить файл";
+  }
 }
 async function boot(){
   try{await selectDemoRole(S.demoRole);}
@@ -167,13 +194,16 @@ function renderShell(){
   const canViewImports=S.perms.includes("imports:read")||S.perms.includes("import:run");
   const tabs=[["herd","Стадо"],["passport","Паспорт животного"]]; if(canViewImports) tabs.push(["import","Загрузки"]);
   $("#app").innerHTML=`<header><div class="bar"><span class="logo"><span class="brand-mark">H</span>HerdOS</span><nav aria-label="Основная навигация">${tabs.map(([k,l])=>`<button data-t="${k}" class="${S.tab===k?"on":""}" ${S.tab===k?'aria-current="page"':""}>${l}</button>`).join("")}</nav>
-  <span class="who">Публичное демо · ${ROLE[S.user.role]||""}</span><label class="role-picker">Роль
-  <select id="demo-role" aria-label="Переключить демо-роль"><option value="master" ${S.demoRole==="master"?"selected":""}>Мастер</option><option value="admin" ${S.demoRole==="admin"?"selected":""}>Администратор</option></select></label></div></header><main id="main"></main>`;
+  <span class="who">${S.authMode==="owner"?"Режим владельца":`Публичное демо · ${ROLE[S.user.role]||""}`}</span><label class="role-picker">Демо-роль
+  <select id="demo-role" aria-label="Переключить демо-роль" ${S.authMode==="owner"?"disabled":""}><option value="master" ${S.demoRole==="master"?"selected":""}>Мастер</option><option value="admin" ${S.demoRole==="admin"?"selected":""}>Администратор</option></select></label>
+  ${S.authMode==="owner"?'<button class="ghost" id="demo-return">Вернуться в демо</button>':""}</div></header><main id="main"></main>`;
   document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{S.tab=b.dataset.t;renderShell();});
   $("#demo-role").onchange=async e=>{
     try{await selectDemoRole(e.target.value);}
     catch(error){$("#main").innerHTML=`<div class="err">${esc(error.message)}</div>`;}
   };
+  const backToDemo=$("#demo-return");
+  if(backToDemo) backToDemo.onclick=()=>selectDemoRole(S.demoRole);
   ({herd:renderHerd,passport:()=>renderPassport(),import:renderImport})[S.tab]();
 }
 
@@ -270,12 +300,24 @@ async function showPassport(id){
 let FILE=null;
 function renderImport(){
   const canImport=S.perms.includes("import:run");
+  const isPublicAdmin=S.authMode==="demo"&&S.demoRole==="admin";
   $("#main").innerHTML=`<div class="eyebrow">Работа с данными</div><h1>${canImport?"Загрузка из Excel":"История загрузок"}</h1>
   ${canImport?`<p class="sub">Проверьте содержимое книги перед импортом. Записи попадут в базу только после вашего подтверждения.</p>
   <div class="drop" style="margin-top:22px"><div class="metric-icon" style="margin:0 auto 14px">↥</div><h2>Загрузите книгу хозяйства</h2><p class="mut">Поддерживаются файлы .xlsx и .xlsm</p><label class="primary">Выбрать файл<input type="file" id="f" accept=".xlsx,.xlsm" hidden></label><div id="fn" class="mut" style="margin-top:12px"></div></div>
-  <div id="out"></div>`:`<p class="sub">Публичный демо-режим: здесь можно посмотреть последние загрузки. Импорт отключён, чтобы посетители не меняли общие данные.</p><div class="warnbox">Демо-доступ открыт для просмотра. Загрузка файлов доступна только владельцу через защищённый API.</div>`}
+  <div id="out"></div>`:`<p class="sub">В публичном демо можно просматривать историю. Для загрузки файла владелец входит отдельно; демо-роль не даёт прав на изменение базы.</p>
+  ${isPublicAdmin?`<section class="card" style="margin-top:18px"><h2>Загрузить данные как владелец</h2><p class="mut">Введите учётные данные, заданные в Render. Пароль отправляется только API по HTTPS и не сохраняется в браузере.</p>
+  <button class="primary" id="owner-open">Войти для загрузки Excel</button>
+  <div id="owner-form" hidden style="max-width:440px;margin-top:16px"><label for="owner-username">Логин владельца</label><input type="text" id="owner-username" autocomplete="username" style="margin:6px 0 12px">
+  <label for="owner-password">Пароль владельца</label><input type="password" id="owner-password" autocomplete="current-password" style="margin:6px 0 12px">
+  <button class="primary" id="owner-login">Войти и загрузить файл</button><div class="err" id="owner-login-error" role="alert"></div></div></section>`
+  :`<div class="warnbox">Демо-доступ открыт для просмотра. Загрузка файлов доступна только владельцу.</div>`}`}
   ${S.perms.includes("imports:read")?`<div class="section-head"><h2>История загрузок</h2><span class="mut">Последние 8 операций</span></div><div class="card"><div id="hist" class="mut">Загрузка истории…</div></div>`:""}`;
   if(canImport) $("#f").onchange=e=>{FILE=e.target.files[0]; $("#fn").textContent=FILE?FILE.name:""; if(FILE) preview();};
+  if(isPublicAdmin){
+    $("#owner-open").onclick=()=>{$("#owner-form").hidden=false;$("#owner-open").hidden=true;};
+    $("#owner-login").onclick=ownerLogin;
+    $("#owner-password").onkeydown=e=>{if(e.key==="Enter") ownerLogin();};
+  }
   if(S.perms.includes("imports:read")) loadHistory();
 }
 async function loadHistory(){
