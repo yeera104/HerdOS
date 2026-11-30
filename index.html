@@ -5,39 +5,106 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>HerdOS — цифровой паспорт КРС</title>
 <style>
-:root{--bg:#f4f6f5;--card:#fff;--ink:#1c2b26;--mut:#6b7a74;--line:#e1e7e4;--green:#1f6b4f;--green2:#e6f2ec;--blue:#1d5f9c;--red:#b3392f;--amber:#b7791f}
-@media (prefers-color-scheme:dark){:root{--bg:#151a18;--card:#1e2623;--ink:#e8efec;--mut:#98a8a1;--line:#2c3834;--green:#5cc29b;--green2:#1f332b;--blue:#6fb2ee;--red:#ef8a80;--amber:#e5b457}}
+:root{color-scheme:light;--bg:#f5f7f4;--card:#fff;--ink:#172720;--mut:#718078;--line:#e4eae5;--green:#176343;--green2:#eaf3ed;--blue:#326d91;--red:#a9443d;--amber:#9a6a18;--shadow:0 8px 24px rgba(27,54,39,.055)}
 *{box-sizing:border-box}
-body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
-header{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
-.bar{max-width:1100px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
-.logo{font-weight:700;font-size:20px;color:var(--green);letter-spacing:.3px}
-nav{display:flex;gap:4px;flex:1}
-nav button{background:none;border:0;padding:8px 14px;border-radius:8px;font:inherit;color:var(--mut);cursor:pointer}
-nav button.on{background:var(--green2);color:var(--green);font-weight:600}
-.who{color:var(--mut);font-size:13px}
-main{max-width:1100px;margin:0 auto;padding:20px 16px 60px}
-h1{font-size:22px;margin:0 0 4px} h2{font-size:17px;margin:24px 0 10px} .sub{color:var(--mut);margin:0 0 18px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
-.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
-.big{font-size:30px;font-weight:700;color:var(--green);line-height:1.1} .lbl{color:var(--mut);font-size:13px}
-button.primary,label.primary{background:var(--green);color:#fff;border:0;padding:10px 18px;border-radius:9px;font:inherit;font-weight:600;cursor:pointer;display:inline-block}
-button.primary:disabled{opacity:.5;cursor:default} button.ghost{background:none;border:1px solid var(--line);color:var(--ink);padding:9px 16px;border-radius:9px;font:inherit;cursor:pointer}
-input[type=text],input[type=password]{width:100%;padding:11px 14px;border:1px solid var(--line);border-radius:9px;font:inherit;background:var(--card);color:var(--ink)}
-table{width:100%;border-collapse:collapse} th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;font-size:14px} th{color:var(--mut);font-weight:500;font-size:13px}
-tr.click{cursor:pointer} tr.click:hover{background:var(--green2)}
-.bars .row{display:flex;align-items:center;gap:10px;margin:5px 0}.bars .name{width:170px;font-size:14px}.bars .track{flex:1;background:var(--green2);border-radius:6px;height:18px}.bars .fill{background:var(--green);height:100%;border-radius:6px}.bars .n{width:44px;text-align:right;font-variant-numeric:tabular-nums}
-.pill{display:inline-block;padding:1px 9px;border-radius:99px;font-size:12px;background:var(--green2);color:var(--green)} .pill.red{background:#f8e3e0;color:var(--red)} .pill.amber{background:#f7ecd5;color:var(--amber)}
-.login{max-width:430px;margin:8vh auto;text-align:center} .roles{display:grid;gap:10px;margin:22px 0}.roles button{padding:14px;font-size:16px}
-.err{color:var(--red);margin:10px 0}.ok{color:var(--green)}
-.tl{position:relative;margin:6px 0 0 8px;padding-left:22px;border-left:2px solid var(--line)}
-.ev{position:relative;padding:0 0 14px}.ev::before{content:"";position:absolute;left:-29px;top:5px;width:12px;height:12px;border-radius:50%;background:var(--mut);border:2px solid var(--card)}
-.ev.birth::before,.ev.arrival::before{background:var(--green)}.ev.calving::before{background:#c06a9a}.ev.breeding::before{background:var(--blue)}.ev.medical::before{background:var(--red)}.ev.vaccination::before,.ev.test::before{background:var(--amber)}.ev.milk::before{background:#3a9bb5}.ev.disposal::before{background:#000}
-.ev .d{color:var(--mut);font-size:12px}.ev .t{font-weight:600}.ev .x{color:var(--mut);font-size:14px}.ev a{color:var(--blue);cursor:pointer}
-.two{display:grid;gap:12px;grid-template-columns:1fr 1fr}@media(max-width:700px){.two{grid-template-columns:1fr}.bars .name{width:110px}}
-.drop{border:2px dashed var(--line);border-radius:12px;padding:30px;text-align:center}
-details{margin:4px 0} summary{cursor:pointer;color:var(--blue)} .mut{color:var(--mut)}
-.warnbox{background:#f7ecd5;color:#6a4a0b;border-radius:10px;padding:10px 14px;margin:10px 0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input{font:inherit}
+button{cursor:pointer}
+header{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.94);border-bottom:1px solid var(--line);backdrop-filter:blur(14px)}
+.bar{max-width:1280px;min-height:72px;margin:auto;padding:10px 28px;display:flex;align-items:center;gap:28px}
+.logo{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:19px;font-weight:750;letter-spacing:-.5px;white-space:nowrap}
+.brand-mark{width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:var(--green);color:#fff;font-size:17px}
+nav{display:flex;align-items:center;gap:5px;flex:1}
+nav button{padding:9px 13px;border:0;border-radius:9px;background:transparent;color:var(--mut);font-size:14px;font-weight:600;transition:background .15s,color .15s}
+nav button:hover{background:var(--green2);color:var(--green)}
+nav button.on{background:var(--green2);color:var(--green)}
+.who{color:var(--mut);font-size:13px;white-space:nowrap}
+main{max-width:1280px;margin:auto;padding:34px 28px 64px}
+h1{margin:0;font-size:clamp(25px,3vw,34px);line-height:1.2;letter-spacing:-1px}
+h2{margin:0 0 14px;font-size:17px;letter-spacing:-.2px}
+.sub{margin:7px 0 0;color:var(--mut);font-size:14px}
+.eyebrow{margin-bottom:8px;color:var(--green);font-size:11px;font-weight:750;letter-spacing:1.3px;text-transform:uppercase}
+.section-head{display:flex;align-items:end;justify-content:space-between;gap:16px;margin:30px 0 14px}
+.section-head h2{margin:0}
+.card{min-width:0;padding:20px;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.metric{position:relative;overflow:hidden;padding:19px 20px}
+.metric-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:19px}
+.metric-icon{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:var(--green2);color:var(--green);font-size:18px}
+.metric-icon.amber{background:#fbf2df;color:var(--amber)}.metric-icon.red{background:#fbecea;color:var(--red)}
+.big{color:var(--ink);font-size:32px;font-weight:750;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-1.3px}
+.lbl{margin-top:7px;color:var(--mut);font-size:13px}
+button.primary,label.primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 17px;border:0;border-radius:10px;background:var(--green);color:#fff;font-weight:650;transition:background .15s,transform .15s}
+button.primary:hover,label.primary:hover{background:#104c33;transform:translateY(-1px)}
+button.primary:disabled{opacity:.55;cursor:default;transform:none}
+button.ghost{padding:9px 14px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);font-weight:600;transition:border-color .15s,background .15s}
+button.ghost:hover{border-color:#b9c9bd;background:#f8faf8}
+input[type=text],input[type=password]{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:10px;outline:none;background:#fff;color:var(--ink);transition:border-color .15s,box-shadow .15s}
+input[type=text]:focus,input[type=password]:focus{border-color:#73a68b;box-shadow:0 0 0 3px rgba(23,99,67,.1)}
+table{width:100%;border-collapse:collapse}
+th,td{padding:11px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;font-size:13px}
+th{color:var(--mut);font-size:11px;font-weight:700;letter-spacing:.45px;text-transform:uppercase}
+tr:last-child td{border-bottom:0}
+tr.click{cursor:pointer}
+tr.click:hover{background:#f5f9f6}
+.table-wrap{overflow-x:auto}
+.bars .row{display:flex;align-items:center;gap:12px;margin:12px 0}
+.bars .name{width:175px;color:#42534a;font-size:13px}
+.bars .track{height:9px;flex:1;overflow:hidden;border-radius:99px;background:#edf2ee}
+.bars .fill{height:100%;min-width:2px;border-radius:99px;background:linear-gradient(90deg,#176343,#55a47c)}
+.bars .n{width:48px;color:var(--ink);text-align:right;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
+.pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:99px;background:var(--green2);color:var(--green);font-size:11px;font-weight:650;white-space:nowrap}
+.pill.red{background:#fbecea;color:var(--red)}.pill.amber{background:#fbf2df;color:var(--amber)}
+.login-wrap{min-height:100vh;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(380px,.9fr);background:#fff}
+.login-story{position:relative;display:flex;min-height:100vh;flex-direction:column;justify-content:space-between;overflow:hidden;padding:44px clamp(32px,7vw,100px);background:#123d2b;color:#fff}
+.login-story:after{position:absolute;right:-170px;bottom:-260px;width:600px;height:600px;border:1px solid rgba(255,255,255,.1);border-radius:50%;content:"";box-shadow:0 0 0 54px rgba(255,255,255,.035),0 0 0 108px rgba(255,255,255,.025)}
+.login-story .logo{color:#fff}
+.login-story .brand-mark{background:#fff;color:#176343}
+.login-copy{position:relative;z-index:1;max-width:540px;margin:auto 0}
+.login-copy h1{max-width:530px;font-size:clamp(34px,5vw,58px);letter-spacing:-2px}
+.login-copy p{max-width:440px;margin-top:18px;color:#c5d8cc;font-size:16px}
+.login-note{position:relative;z-index:1;color:#c5d8cc;font-size:12px}
+.login-panel{display:flex;align-items:center;justify-content:center;padding:36px}
+.login{width:100%;max-width:440px}
+.login h2{margin:0 0 4px;font-size:25px;letter-spacing:-.7px}
+.login .sub{margin:0 0 24px}
+.roles{display:grid;gap:10px;margin:20px 0}
+.roles button{justify-content:flex-start;min-height:58px;padding:12px 16px;background:#f6faf7;color:var(--ink);border:1px solid var(--line);text-align:left}
+.roles button:before{display:grid;width:32px;height:32px;place-items:center;border-radius:9px;background:var(--green2);color:var(--green);content:"↗";font-size:16px}
+.roles button:hover{border-color:#a8c7b3;background:#eff7f1}
+.login .primary#lgo{width:100%;margin-top:12px}
+.login details{margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}
+details{margin:5px 0}
+summary{cursor:pointer;color:var(--blue);font-size:13px;font-weight:600}
+.err{margin:10px 0;color:var(--red);font-size:13px}
+.ok{color:var(--green)}
+.mut{color:var(--mut)}
+.hero{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:26px 30px;border-radius:18px;background:linear-gradient(115deg,#153f2d,#1e6747);color:#fff}
+.hero h1{max-width:660px}
+.hero .eyebrow{color:#a7d6b7}
+.hero .sub{color:#d0e2d6}
+.hero-actions{display:flex;flex-shrink:0;gap:9px}
+.hero .primary{background:#fff;color:#174e34}
+.hero .primary:hover{background:#eef6f0}
+.dashboard-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(300px,.85fr);gap:14px}
+.status-list{display:flex;flex-wrap:wrap;gap:8px}
+.notice{padding:15px 17px;border-radius:12px;background:#fff8e9;color:#735315;font-size:13px}
+.milk-safe{color:var(--green);font-size:14px;font-weight:650}
+.tl{position:relative;margin:8px 0 0 8px;padding-left:22px;border-left:2px solid var(--line)}
+.ev{position:relative;padding:0 0 17px}
+.ev:before{position:absolute;top:5px;left:-29px;width:12px;height:12px;border:2px solid #fff;border-radius:50%;background:#90a099;content:""}
+.ev.birth:before,.ev.arrival:before{background:var(--green)}.ev.calving:before{background:#c06a9a}.ev.breeding:before{background:var(--blue)}.ev.medical:before{background:var(--red)}.ev.vaccination:before,.ev.test:before{background:var(--amber)}.ev.milk:before{background:#3a9bb5}.ev.disposal:before{background:#26332c}
+.ev .d{color:var(--mut);font-size:11px}.ev .t{font-weight:650}.ev .x{color:var(--mut);font-size:13px}.ev a{color:var(--blue);cursor:pointer}
+.two{display:grid;gap:14px;grid-template-columns:1fr 1fr}
+.drop{padding:38px 24px;border:1px dashed #b6c8bc;border-radius:16px;background:#f9fbf9;text-align:center}
+.drop:hover{border-color:var(--green);background:#f3f8f4}
+.warnbox{margin:12px 0;padding:12px 15px;border-radius:11px;background:#fbf2df;color:#735315;font-size:13px}
+.passport-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.searchbox{position:relative;margin:20px 0}
+.searchbox:before{position:absolute;top:50%;left:14px;color:var(--mut);content:"⌕";font-size:22px;transform:translateY(-56%)}
+.searchbox input{padding-left:44px}
+@media(max-width:820px){.bar{gap:14px;padding:10px 18px}.who{display:none}main{padding:26px 18px 48px}.login-wrap{grid-template-columns:1fr}.login-story{min-height:240px;padding:24px 28px}.login-copy{margin:46px 0 20px}.login-copy h1{font-size:38px}.login-note{display:none}.login-story:after{right:-270px;bottom:-420px}.dashboard-grid{grid-template-columns:1fr}}
+@media(max-width:600px){.bar{min-height:60px;flex-wrap:wrap;gap:8px}.logo{font-size:17px}nav{order:3;flex-basis:100%;overflow:auto}nav button{padding:8px 10px;font-size:12px;white-space:nowrap}.bar>.ghost{margin-left:auto;padding:7px 10px;font-size:12px}main{padding:23px 14px 40px}.hero{align-items:flex-start;flex-direction:column;padding:23px 20px}.hero-actions{width:100%}.hero-actions button{flex:1}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.metric{padding:14px}.metric-top{margin-bottom:14px}.big{font-size:27px}.lbl{font-size:11px}.metric-icon{width:32px;height:32px;font-size:15px}.card{padding:15px}.section-head{align-items:flex-start;flex-direction:column;margin-top:24px}.bars .name{width:110px;font-size:12px}.bars .row{gap:8px}.bars .n{width:36px}.two{grid-template-columns:1fr}.login-panel{padding:26px 20px}.login-story{min-height:225px;padding:22px}.login-copy h1{font-size:34px}.login-copy p{font-size:14px}.passport-head{flex-direction:column}}
 </style>
 </head>
 <body>
@@ -48,33 +115,43 @@ const $=s=>document.querySelector(s);
 const esc=v=>v==null?"":String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=d=>d?String(d).slice(0,10).split("-").reverse().join("."):"—";
 const ROLE={zootechnician:"Зоотехник",veterinarian:"Ветврач",operator:"Оператор",manager:"Руководитель"};
-const S={token:sessionStorage.getItem("t"),user:null,perms:[],tab:"herd"};
+const S={token:sessionStorage.getItem("t"),user:null,perms:[],tab:"herd",searchSeq:0};
 
 async function api(path,opt={}){
   opt.headers=Object.assign({},opt.headers||{}); if(S.token) opt.headers.Authorization="Bearer "+S.token;
   const r=await fetch(path,opt);
   if(r.status===401&&S.token){logout();throw new Error("Сессия закончилась, войдите снова");}
-  let body=null; try{body=await r.json();}catch(e){}
+  const body=await jsonResponse(r);
   if(!r.ok) throw new Error((body&&(typeof body.detail==="string"?body.detail:JSON.stringify(body.detail)))||("Ошибка "+r.status));
   return body;
+}
+async function jsonResponse(r){
+  const contentType=(r.headers.get("content-type")||"").split(";")[0].trim().toLowerCase();
+  if(contentType!=="application/json"&&!contentType.endsWith("+json"))
+    throw new Error(`Сервер вернул не JSON (HTTP ${r.status}). Проверьте, что адрес /api направлен к backend API, а не к HTML-странице.`);
+  try{return await r.json();}
+  catch{throw new Error(`Сервер вернул некорректный JSON (HTTP ${r.status}).`);}
 }
 function logout(){S.token=null;S.user=null;sessionStorage.removeItem("t");renderLogin();}
 
 /* ---------- вход ---------- */
 async function renderLogin(msg){
-  let demo=[]; try{demo=await api("/api/demo-accounts");}catch(e){}
-  $("#app").innerHTML=`<div class="login card"><div class="logo" style="font-size:30px">HerdOS</div>
-  <p class="sub">Цифровой паспорт КРС для молочного комплекса</p>
-  ${demo.length?`<p class="mut">Демо-режим: войдите под любой ролью</p><div class="roles">${demo.map(d=>`<button class="primary" data-u="${esc(d.username)}" data-p="${esc(d.password)}">Войти как ${esc(d.label.toLowerCase())}</button>`).join("")}</div>`:""}
-  <details ${demo.length?"":"open"}><summary>Войти по логину и паролю</summary><div style="text-align:left;margin-top:10px"><input type="text" id="lu" placeholder="Логин" autocomplete="username"><div style="height:8px"></div><input type="password" id="lp" placeholder="Пароль" autocomplete="current-password"><div style="height:10px"></div><button class="primary" id="lgo" style="width:100%">Войти</button></div></details>
-  <div class="err" id="lerr">${esc(msg||"")}</div></div>`;
+  let demo=[], demoError=null; try{demo=await api("/api/auth/demo-accounts");}catch(e){demoError=e.message;}
+  $("#app").innerHTML=`<div class="login-wrap"><section class="login-story"><div class="logo"><span class="brand-mark">H</span> HerdOS</div>
+  <div class="login-copy"><div class="eyebrow">Управление стадом</div><h1>Вся история животного — в одном месте</h1><p>Паспорта КРС, события и важные сигналы для команды молочного комплекса.</p></div>
+  <div class="login-note">Защищённый доступ для сотрудников хозяйства</div></section><section class="login-panel"><div class="login">
+  <h2>${demo.length?"Выберите свою роль":"Вход в HerdOS"}</h2><p class="sub">${demo.length?"Демонстрационный режим — войдите одним нажатием.":"Введите учётные данные сотрудника."}</p>
+  ${demo.length?`<div class="roles">${demo.map(d=>`<button class="primary" data-u="${esc(d.username)}" data-p="${esc(d.password)}">Войти как ${esc(d.label)}</button>`).join("")}</div>`:""}
+  ${demoError?`<div class="warnbox">${esc(demoError)}</div>`:""}
+  <details ${demo.length?"":"open"}><summary>${demo.length?"Войти с учётной записью":"Вход по логину и паролю"}</summary><div style="margin-top:14px"><input type="text" id="lu" placeholder="Логин" autocomplete="username"><div style="height:10px"></div><input type="password" id="lp" placeholder="Пароль" autocomplete="current-password"><button class="primary" id="lgo">Войти в систему</button></div></details>
+  <div class="err" id="lerr" role="alert">${esc(msg||"")}</div></div></section></div>`;
   document.querySelectorAll(".roles button").forEach(b=>b.onclick=()=>doLogin(b.dataset.u,b.dataset.p));
   const go=()=>doLogin($("#lu").value,$("#lp").value); $("#lgo").onclick=go; $("#lp").onkeydown=e=>{if(e.key==="Enter")go();};
 }
 async function doLogin(u,p){
   try{
     const r=await fetch("/api/auth/login",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({username:u,password:p})});
-    const b=await r.json(); if(!r.ok) throw new Error(b.detail||"Ошибка входа");
+    const b=await jsonResponse(r); if(!r.ok) throw new Error(b.detail||"Ошибка входа");
     S.token=b.access_token;sessionStorage.setItem("t",S.token);S.user=b.user;S.perms=b.permissions;S.tab="herd";renderShell();
   }catch(e){const el=$("#lerr"); if(el) el.textContent=e.message;}
 }
@@ -82,7 +159,7 @@ async function doLogin(u,p){
 /* ---------- каркас ---------- */
 function renderShell(){
   const tabs=[["herd","Стадо"],["passport","Паспорт животного"]]; if(S.perms.includes("import:run")) tabs.push(["import","Загрузка данных"]);
-  $("#app").innerHTML=`<header><div class="bar"><span class="logo">HerdOS</span><nav>${tabs.map(([k,l])=>`<button data-t="${k}" class="${S.tab===k?"on":""}">${l}</button>`).join("")}</nav>
+  $("#app").innerHTML=`<header><div class="bar"><span class="logo"><span class="brand-mark">H</span>HerdOS</span><nav aria-label="Основная навигация">${tabs.map(([k,l])=>`<button data-t="${k}" class="${S.tab===k?"on":""}" ${S.tab===k?'aria-current="page"':""}>${l}</button>`).join("")}</nav>
   <span class="who">${esc(S.user.full_name)} · ${ROLE[S.user.role]||""}</span><button class="ghost" id="out">Выйти</button></div></header><main id="main"></main>`;
   document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{S.tab=b.dataset.t;renderShell();});
   $("#out").onclick=logout; ({herd:renderHerd,passport:()=>renderPassport(),import:renderImport})[S.tab]();
@@ -94,18 +171,24 @@ async function renderHerd(){
   const m=$("#main"); m.innerHTML='<p class="mut">Загрузка…</p>';
   try{
     const s=await api("/api/herd/summary");
-    if(!s.total_animals){m.innerHTML=`<div class="card"><h1>В базе пока нет животных</h1><p class="sub">Загрузите Excel-файл на вкладке «Загрузка данных», и здесь появится картина по стаду.</p></div>`;return;}
     const max=Math.max(1,...s.groups.map(g=>g.count));
-    m.innerHTML=`<h1>Картина по стаду</h1><p class="sub">${s.last_import?`Данные загружены из файла «${esc(s.last_import.filename)}», ${fmt(s.last_import.finished_at)}`:""}</p>
-    <div class="grid"><div class="card"><div class="big">${s.in_herd}</div><div class="lbl">голов сейчас в стаде</div></div>
-    <div class="card"><div class="big">${s.total_animals}</div><div class="lbl">всего животных в базе, включая выбывших</div></div>
-    <div class="card"><div class="big" style="color:var(--amber)">${s.incomplete_total}</div><div class="lbl">в стаде с неполной историей</div></div>
-    <div class="card"><div class="big" style="color:var(--red)">${s.milk_withdrawal.items.length}</div><div class="lbl">коров с молоком под ожиданием</div></div></div>
-    <h2>Сколько голов в каждой группе</h2><div class="card bars">${s.groups.map(g=>`<div class="row"><div class="name">${esc(g.name)}</div><div class="track"><div class="fill" style="width:${g.count/max*100}%"></div></div><div class="n">${g.count}</div></div>`).join("")}</div>
-    <h2>Состояние животных в базе</h2><div class="card">${Object.entries(s.by_status).map(([k,v])=>`<span class="pill" style="margin-right:8px">${esc(k)}: ${v}</span>`).join("")}</div>
-    <h2>Молоко под ожиданием</h2><div class="card">${milkBlock(s.milk_withdrawal)}</div>
-    <h2>У каких животных история неполная</h2><div class="card"><p class="sub" style="margin-bottom:8px">Правила считаются по фактическим данным: чего нет в загруженных таблицах.</p>
-    <div id="reasons">${s.incomplete_reasons.map(r=>`<button class="ghost" data-r="${r.code}" style="margin:0 8px 8px 0">${esc(r.title)}: <b>${r.count}</b></button>`).join("")||"Неполных историй не найдено"}</div><div id="inc"></div></div>`;
+    m.innerHTML=`<section class="hero"><div><div class="eyebrow">HerdOS · обзор хозяйства</div><h1>${s.total_animals?"Контроль стада — в одном окне":"Начните с загрузки данных"}</h1>
+    <p class="sub">${s.last_import?`Последнее обновление: ${fmt(s.last_import.finished_at)} · ${esc(s.last_import.filename)}`:"Показатели и история животных появятся после загрузки реестра."}</p></div>
+    <div class="hero-actions"><button class="primary" id="findAnimal">Найти животное</button>${S.perms.includes("import:run")?'<button class="ghost" data-goto="import">Загрузить данные</button>':""}</div></section>
+    ${s.total_animals?`<div class="section-head"><h2>Показатели стада</h2><span class="mut">Актуально по загруженным данным</span></div>
+    <div class="grid"><div class="card metric"><div class="metric-top"><span class="lbl">Животных в стаде</span><span class="metric-icon">♧</span></div><div class="big">${s.in_herd}</div><div class="lbl">текущий состав</div></div>
+    <div class="card metric"><div class="metric-top"><span class="lbl">Всего в базе</span><span class="metric-icon">▦</span></div><div class="big">${s.total_animals}</div><div class="lbl">включая выбывших</div></div>
+    <div class="card metric"><div class="metric-top"><span class="lbl">Неполная история</span><span class="metric-icon amber">!</span></div><div class="big">${s.incomplete_total}</div><div class="lbl">животных требуют внимания</div></div>
+    <div class="card metric"><div class="metric-top"><span class="lbl">Молоко под ожиданием</span><span class="metric-icon red">◷</span></div><div class="big">${s.milk_withdrawal.items.length}</div><div class="lbl">ограничение по ветжурналу</div></div></div>
+    <div class="section-head"><h2>Состав и контроль</h2></div>
+    <div class="dashboard-grid"><section class="card"><h2>Животные по группам</h2><div class="bars">${s.groups.length?s.groups.map(g=>`<div class="row"><div class="name">${esc(g.name)}</div><div class="track"><div class="fill" style="width:${g.count/max*100}%"></div></div><div class="n">${g.count}</div></div>`).join(""):'<p class="mut">Нет данных о группах.</p>'}</div>
+    <div class="section-head"><h2>Статус в базе</h2></div><div class="status-list">${Object.entries(s.by_status).map(([k,v])=>`<span class="pill">${esc(k)} · ${v}</span>`).join("")}</div></section>
+    <section class="card"><h2>Молоко под ожиданием</h2>${milkBlock(s.milk_withdrawal)}</section></div>
+    <div class="section-head"><h2>Качество истории</h2><span class="mut">Пробелы по фактическим данным</span></div>
+    <section class="card"><div id="reasons" class="status-list">${s.incomplete_reasons.map(r=>`<button class="ghost" data-r="${esc(r.code)}">${esc(r.title)} · <b>${r.count}</b></button>`).join("")||'<span class="milk-safe">Неполных историй не найдено</span>'}</div><div id="inc"></div></section>`:
+    `<section class="card" style="margin-top:18px"><h2>В базе пока нет животных</h2><p class="sub">Загрузите Excel-файл на вкладке «Загрузка данных», чтобы начать работу с составом стада и паспортами.</p></section>`}`;
+    $("#findAnimal").onclick=()=>{S.tab="passport";renderShell();};
+    document.querySelectorAll("[data-goto]").forEach(b=>b.onclick=()=>{S.tab=b.dataset.goto;renderShell();});
     document.querySelectorAll("#reasons button").forEach(b=>b.onclick=()=>loadIncomplete(b.dataset.r));
     document.querySelectorAll("[data-pid]").forEach(el=>el.onclick=()=>openPassport(el.dataset.pid));
   }catch(e){m.innerHTML=`<div class="err">${esc(e.message)}</div>`;}
@@ -113,31 +196,34 @@ async function renderHerd(){
 function milkBlock(w){
   if(!w.as_of) return '<span class="mut">Нет данных о лечении.</span>';
   const head=`<p class="sub" style="margin-bottom:8px">По состоянию на ${fmt(w.as_of)} (последняя запись в ветеринарном журнале). Срок = дата лечения + курс + ожидание по молоку.</p>`;
-  if(!w.items.length) return head+'<span class="ok">Молоко от всех коров можно сдавать.</span>';
-  return head+`<table><tr><th>Корова</th><th>Болезнь</th><th>Лечили</th><th>Не сдавать до</th></tr>${w.items.map(i=>`<tr class="click" data-pid="${i.id}"><td>${esc(i.inzh||i.inv_no)} ${esc(i.name||"")}</td><td>${esc(i.disease)}</td><td>${fmt(i.treated)}</td><td><span class="pill red">${fmt(i.until)}</span></td></tr>`).join("")}</table>`;
+  if(!w.items.length) return head+'<span class="milk-safe">Нет активных ограничений по молоку.</span>';
+  return head+`<div class="table-wrap"><table><tr><th>Корова</th><th>Диагноз</th><th>Лечение</th><th>Ограничение до</th></tr>${w.items.map(i=>`<tr class="click" data-pid="${i.id}"><td><b>${esc(i.inzh||i.inv_no)}</b><br><span class="mut">${esc(i.name||"")}</span></td><td>${esc(i.disease)}</td><td>${fmt(i.treated)}</td><td><span class="pill red">${fmt(i.until)}</span></td></tr>`).join("")}</table></div>`;
 }
 async function loadIncomplete(code){
   const box=$("#inc"); box.innerHTML='<p class="mut">Загрузка…</p>';
-  const rows=await api("/api/herd/incomplete?limit=300&reason="+code);
-  box.innerHTML=`<table><tr><th>ИНЖ</th><th>Инв. №</th><th>Кличка</th><th>Группа</th><th>Чего не хватает</th></tr>${rows.map(r=>`<tr class="click" data-pid="${r.id}"><td>${esc(r.inzh||"—")}</td><td>${esc(r.inv_no)}</td><td>${esc(r.name)}</td><td>${esc(r.group)}</td><td>${r.reasons.map(x=>`<span class="pill amber">${esc(x)}</span>`).join(" ")}</td></tr>`).join("")}</table>${rows.length>=300?'<p class="mut">Показаны первые 300.</p>':""}`;
-  box.querySelectorAll("[data-pid]").forEach(el=>el.onclick=()=>openPassport(el.dataset.pid));
+  try{
+    const rows=await api("/api/herd/incomplete?limit=300&reason="+encodeURIComponent(code));
+    box.innerHTML=`<div class="table-wrap"><table><tr><th>ИНЖ</th><th>Инв. №</th><th>Кличка</th><th>Группа</th><th>Чего не хватает</th></tr>${rows.map(r=>`<tr class="click" data-pid="${r.id}"><td>${esc(r.inzh||"—")}</td><td>${esc(r.inv_no)}</td><td>${esc(r.name)}</td><td>${esc(r.group)}</td><td>${r.reasons.map(x=>`<span class="pill amber">${esc(x)}</span>`).join(" ")}</td></tr>`).join("")||'<tr><td colspan="5" class="mut">Записей нет.</td></tr>'}</table></div>${rows.length>=300?'<p class="mut">Показаны первые 300.</p>':""}`;
+    box.querySelectorAll("[data-pid]").forEach(el=>el.onclick=()=>openPassport(el.dataset.pid));
+  }catch(e){box.innerHTML=`<div class="err">${esc(e.message)}</div>`;}
 }
 
 /* ---------- паспорт ---------- */
 function openPassport(id){S.tab="passport";renderShell();showPassport(id);}
 function renderPassport(){
-  $("#main").innerHTML=`<h1>Паспорт животного</h1><p class="sub">Найдите корову по ИНЖ, инвентарному номеру или кличке</p>
-  <input type="text" id="q" placeholder="Например: KZT146509510, 1001 или Thea" autofocus><div id="res" style="margin-top:12px"></div><div id="pass"></div>`;
+  $("#main").innerHTML=`<div class="eyebrow">Карточка и события</div><h1>Паспорт животного</h1><p class="sub">Поиск по ИНЖ, инвентарному номеру или кличке</p>
+  <div class="searchbox"><input type="text" id="q" placeholder="Например: KZT146509510, 1001 или Thea" aria-label="Поиск животного"></div><div id="res"></div><div id="pass"></div>`;
   let t; $("#q").oninput=()=>{clearTimeout(t);t=setTimeout(search,250);}; search();
 }
 async function search(){
-  const q=$("#q").value.trim(); const box=$("#res");
+  const q=$("#q").value.trim(), box=$("#res"), seq=++S.searchSeq;
   try{
     const r=await api("/api/animals?limit=30&q="+encodeURIComponent(q));
+    if(seq!==S.searchSeq||!box.isConnected)return;
     if(!r.items.length){box.innerHTML='<p class="mut">Ничего не найдено.</p>';return;}
-    box.innerHTML=`<div class="card" style="padding:6px 8px"><table><tr><th>ИНЖ</th><th>Инв. №</th><th>Кличка</th><th>Группа</th><th>Статус</th></tr>${r.items.map(a=>`<tr class="click" data-pid="${a.id}"><td>${esc(a.inzh||"—")}</td><td>${esc(a.inv_no)}</td><td>${esc(a.name)}</td><td>${esc(a.group)}</td><td><span class="pill ${a.status==="in_herd"?"":"red"}">${esc(a.status_ru)}</span></td></tr>`).join("")}</table></div><p class="mut">Найдено: ${r.total}${r.total>30?", показаны первые 30":""}</p>`;
+    box.innerHTML=`<div class="card"><div class="table-wrap"><table><tr><th>ИНЖ</th><th>Инв. №</th><th>Кличка</th><th>Группа</th><th>Статус</th></tr>${r.items.map(a=>`<tr class="click" data-pid="${a.id}"><td>${esc(a.inzh||"—")}</td><td>${esc(a.inv_no)}</td><td>${esc(a.name)}</td><td>${esc(a.group)}</td><td><span class="pill ${a.status==="in_herd"?"":"red"}">${esc(a.status_ru)}</span></td></tr>`).join("")}</table></div></div><p class="mut">Найдено: ${r.total}${r.total>30?", показаны первые 30":""}</p>`;
     box.querySelectorAll("[data-pid]").forEach(el=>el.onclick=()=>showPassport(el.dataset.pid));
-  }catch(e){box.innerHTML=`<div class="err">${esc(e.message)}</div>`;}
+  }catch(e){if(seq===S.searchSeq&&box.isConnected)box.innerHTML=`<div class="err">${esc(e.message)}</div>`;}
 }
 async function showPassport(id){
   const box=$("#pass"); box.innerHTML='<p class="mut">Загрузка…</p>'; window.scrollTo({top:0,behavior:"smooth"});
@@ -145,18 +231,18 @@ async function showPassport(id){
     const p=await api("/api/animals/"+id+"/passport"), a=p.animal;
     const sexRu=a.sex==="F"?"самка":a.sex==="M"?"самец":"не указан";
     const oldNums=p.identifiers.filter(i=>i.kind==="inv").map(i=>i.value).filter(v=>String(v)!==String(a.inv_no));
-    box.innerHTML=`<div class="card" style="margin-top:16px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><h1>${esc(a.name||"Без клички")} <span class="pill ${a.status==="in_herd"?"":"red"}">${esc(a.status_ru)}</span></h1>
+    box.innerHTML=`<div class="card" style="margin-top:16px"><div class="passport-head"><div><h1>${esc(a.name||"Без клички")} <span class="pill ${a.status==="in_herd"?"":"red"}">${esc(a.status_ru)}</span></h1>
       <div class="mut">ИНЖ <b>${esc(a.inzh||"не указан")}</b> · инв. № <b>${esc(a.inv_no)}</b></div></div></div>
       ${p.incomplete.length?`<div class="warnbox"><b>История неполная:</b> ${p.incomplete.map(esc).join("; ")}</div>`:""}
-      <div class="two" style="margin-top:12px"><table>
+      <div class="two" style="margin-top:12px"><div class="table-wrap"><table>
       <tr><th>Пол</th><td>${sexRu}</td></tr><tr><th>Дата рождения</th><td>${fmt(a.birth_date)}</td></tr><tr><th>Порода</th><td>${esc(a.breed||"—")}</td></tr>
-      <tr><th>Группа</th><td>${esc(a.group||"—")}</td></tr><tr><th>Происхождение</th><td>${esc({own:"собственное воспроизводство",import:"импорт",purchase:"покупка"}[a.origin]||a.origin||"—")}${a.origin_detail?", "+esc(a.origin_detail):""}</td></tr></table>
-      <table><tr><th>Мать</th><td>${p.mother?`<a style="color:var(--blue);cursor:pointer" data-pid="${p.mother.id}">${esc(p.mother.inzh||p.mother.inv_no)} ${esc(p.mother.name||"")}</a>`:"—"}</td></tr>
+      <tr><th>Группа</th><td>${esc(a.group||"—")}</td></tr><tr><th>Происхождение</th><td>${esc({own:"собственное воспроизводство",import:"импорт",purchase:"покупка"}[a.origin]||a.origin||"—")}${a.origin_detail?", "+esc(a.origin_detail):""}</td></tr></table></div>
+      <div class="table-wrap"><table><tr><th>Мать</th><td>${p.mother?`<a style="color:var(--blue);cursor:pointer" data-pid="${p.mother.id}">${esc(p.mother.inzh||p.mother.inv_no)} ${esc(p.mother.name||"")}</a>`:"—"}</td></tr>
       <tr><th>Отец</th><td>${p.father?esc(p.father.name)+" ("+esc(p.father.code)+")":esc(p.father_raw||"—")}</td></tr>
       <tr><th>Потомство</th><td>${p.offspring.length?p.offspring.map(o=>`<a style="color:var(--blue);cursor:pointer" data-pid="${o.id}">${esc(o.inv_no)}</a>`).join(", "):"—"}</td></tr>
       ${oldNums.length?`<tr><th>Другие номера</th><td>${oldNums.map(esc).join(", ")}</td></tr>`:""}${a.note?`<tr><th>Примечание</th><td>${esc(a.note)}</td></tr>`:""}</table></div></div>
-      <h2>История от рождения до сегодняшнего дня</h2><div class="card">${p.timeline.length?`<div class="tl">${p.timeline.map(e=>`<div class="ev ${e.type}"><div class="d">${fmt(e.date)}</div><div class="t">${esc(e.title)}</div><div class="x">${esc(e.details)}${e.link?` <a data-pid="${e.link}">открыть</a>`:""}</div></div>`).join("")}</div>`:'<span class="mut">Событий не найдено.</span>'}</div>
-      ${p.lactations.length?`<h2>Удои по лактациям</h2><div class="card"><table><tr><th>Лактация</th><th>Контрольных дойк</th><th>Период</th><th>Средний удой, кг</th><th>Максимум, кг</th></tr>${p.lactations.map(l=>`<tr><td>${l.lactation||"не определена"}</td><td>${l.tests}</td><td>${fmt(l.first)} — ${fmt(l.last)}</td><td>${l.avg_kg??"—"}</td><td>${l.max_kg??"—"}</td></tr>`).join("")}</table></div>`:""}`;
+      <div class="section-head"><h2>История животного</h2></div><div class="card">${p.timeline.length?`<div class="tl">${p.timeline.map(e=>`<div class="ev ${e.type}"><div class="d">${fmt(e.date)}</div><div class="t">${esc(e.title)}</div><div class="x">${esc(e.details)}${e.link?` <a data-pid="${e.link}">открыть</a>`:""}</div></div>`).join("")}</div>`:'<span class="mut">Событий не найдено.</span>'}</div>
+      ${p.lactations.length?`<div class="section-head"><h2>Удои по лактациям</h2></div><div class="card"><div class="table-wrap"><table><tr><th>Лактация</th><th>Контрольных дойк</th><th>Период</th><th>Средний удой, кг</th><th>Максимум, кг</th></tr>${p.lactations.map(l=>`<tr><td>${l.lactation||"не определена"}</td><td>${l.tests}</td><td>${fmt(l.first)} — ${fmt(l.last)}</td><td>${l.avg_kg??"—"}</td><td>${l.max_kg??"—"}</td></tr>`).join("")}</table></div></div>`:""}`;
     box.querySelectorAll("[data-pid]").forEach(el=>el.onclick=()=>showPassport(el.dataset.pid));
   }catch(e){box.innerHTML=`<div class="err">${esc(e.message)}</div>`;}
 }
@@ -164,14 +250,17 @@ async function showPassport(id){
 /* ---------- загрузка Excel ---------- */
 let FILE=null;
 function renderImport(){
-  $("#main").innerHTML=`<h1>Загрузка данных из Excel</h1><p class="sub">Один файл с таблицами от всех служб. Сначала проверка: ничего не сохраняется, пока вы не подтвердите.</p>
-  <div class="drop card"><p class="mut" style="margin-top:0">Файл .xlsx или .xls</p><label class="primary">Выбрать файл<input type="file" id="f" accept=".xlsx,.xlsm,.xls" hidden></label><div id="fn" class="mut" style="margin-top:10px"></div></div>
-  <div id="out"></div><div class="card" style="margin-top:16px"><b>Последние загрузки</b><div id="hist" class="mut">…</div></div>`;
+  $("#main").innerHTML=`<div class="eyebrow">Работа с данными</div><h1>Загрузка из Excel</h1><p class="sub">Проверьте содержимое книги перед импортом. Записи попадут в базу только после вашего подтверждения.</p>
+  <div class="drop" style="margin-top:22px"><div class="metric-icon" style="margin:0 auto 14px">↥</div><h2>Загрузите книгу хозяйства</h2><p class="mut">Поддерживаются файлы .xlsx, .xlsm и .xls</p><label class="primary">Выбрать файл<input type="file" id="f" accept=".xlsx,.xlsm,.xls" hidden></label><div id="fn" class="mut" style="margin-top:12px"></div></div>
+  <div id="out"></div><div class="section-head"><h2>История загрузок</h2><span class="mut">Последние 8 операций</span></div><div class="card"><div id="hist" class="mut">Загрузка истории…</div></div>`;
   $("#f").onchange=e=>{FILE=e.target.files[0]; $("#fn").textContent=FILE?FILE.name:""; if(FILE) preview();};
   loadHistory();
 }
 async function loadHistory(){
-  try{const h=await api("/api/import/history?limit=8"); $("#hist").innerHTML=h.length?`<table>${h.map(x=>`<tr><td>${fmt(x.started_at)}</td><td>${esc(x.filename)}</td><td><span class="pill ${x.status==="committed"?"":"red"}">${esc({committed:"загружено",failed:"ошибка",running:"идёт"}[x.status]||x.status)}</span></td><td class="mut">${x.stats&&x.stats.animals_created!=null?`новых животных: ${x.stats.animals_created}, событий: ${x.stats.events_inserted}`:""}</td></tr>`).join("")}</table>`:"Пока нет";}catch(e){}
+  try{
+    const h=await api("/api/import/history?limit=8");
+    $("#hist").innerHTML=h.length?`<div class="table-wrap"><table><tr><th>Дата</th><th>Файл</th><th>Статус</th><th>Результат</th></tr>${h.map(x=>`<tr><td>${fmt(x.started_at)}</td><td>${esc(x.filename)}</td><td><span class="pill ${x.status==="committed"?"":"red"}">${esc({committed:"загружено",failed:"ошибка",running:"идёт"}[x.status]||x.status)}</span></td><td class="mut">${x.stats&&x.stats.animals_created!=null?`новых животных: ${x.stats.animals_created}, событий: ${x.stats.events_inserted}`:""}</td></tr>`).join("")}</table></div>`:"Пока нет загрузок";
+  }catch(e){$("#hist").innerHTML=`<div class="err">${esc(e.message)}</div>`;}
 }
 function fd(){const f=new FormData();f.append("file",FILE);return f;}
 async function preview(){
@@ -186,7 +275,7 @@ async function preview(){
     <div class="card"><div class="big" style="color:var(--red)">${t.error||0}</div><div class="lbl">строк отклонено</div></div></div>
     ${miss.length?`<div class="warnbox">Не найдены листы: ${miss.map(esc).join(", ")}. Остальное будет загружено.</div>`:""}
     ${r.already_imported_as?`<div class="warnbox">Этот файл уже загружался. Повторная загрузка безопасна: дублей не будет.</div>`:""}
-    <h2>Что исправлено и что проверить</h2><div class="card"><table><tr><th></th><th>Что</th><th>Сколько</th></tr>${r.issues.map(i=>`<tr><td><span class="pill ${i.severity==="error"?"red":i.severity==="fixed"?"":"amber"}">${{error:"отклонено",review:"проверить",warning:"внимание",fixed:"исправлено"}[i.severity]}</span></td><td>${esc(i.title)}<details><summary>примеры</summary>${i.examples.map(x=>`<div class="mut">лист «${esc(x.sheet)}», строка ${x.row}: ${esc(x.message)}</div>`).join("")}</details></td><td>${i.count}</td></tr>`).join("")||"<tr><td colspan=3>Замечаний нет</td></tr>"}</table></div>
+    <div class="section-head"><h2>Проверка данных</h2></div><div class="card"><div class="table-wrap"><table><tr><th>Результат</th><th>Что обнаружено</th><th>Строк</th></tr>${r.issues.map(i=>`<tr><td><span class="pill ${i.severity==="error"?"red":i.severity==="fixed"?"":"amber"}">${{error:"отклонено",review:"проверить",warning:"внимание",fixed:"исправлено"}[i.severity]}</span></td><td>${esc(i.title)}<details><summary>Показать примеры</summary>${i.examples.map(x=>`<div class="mut">лист «${esc(x.sheet)}», строка ${x.row}: ${esc(x.message)}</div>`).join("")}</details></td><td>${i.count}</td></tr>`).join("")||"<tr><td colspan=3>Замечаний нет</td></tr>"}</table></div></div>
     <div style="margin-top:16px"><button class="primary" id="go">Загрузить в базу</button> <button class="ghost" id="no">Отмена</button><div id="res"></div></div>`;
     $("#no").onclick=()=>{FILE=null;renderImport();}; $("#go").onclick=commit;
   }catch(e){out.innerHTML=`<div class="card"><div class="err">${esc(e.message)}</div></div>`;}
