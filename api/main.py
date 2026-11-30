@@ -30,10 +30,16 @@ REASONS = {
     "no_vet": "Нет ветеринарных мероприятий",
 }
 ROLE_PERMISSIONS = {
-    "manager": {"animals:read", "import:run"},
-    "zootechnician": {"animals:read", "import:run"},
+    "manager": {"animals:read", "imports:read", "import:run"},
+    "zootechnician": {"animals:read", "imports:read", "import:run"},
     "veterinarian": {"animals:read"},
     "operator": {"animals:read"},
+    "demo_master": {"animals:read"},
+    "demo_admin": {"animals:read", "imports:read"},
+}
+DEMO_ROLES = {
+    "master": {"role": "demo_master", "label": "Мастер"},
+    "admin": {"role": "demo_admin", "label": "Администратор"},
 }
 MAX_UPLOAD_BYTES = 25 * 1024 * 1024
 
@@ -67,7 +73,9 @@ def _role_permissions(role: str) -> list[str]:
 
 
 def _user_payload(username: str, role: str) -> dict:
-    return {"username": username, "full_name": os.getenv("HERDOS_ADMIN_NAME", username), "role": role}
+    demo_label = next((item["label"] for item in DEMO_ROLES.values() if item["role"] == role), None)
+    full_name = f"{demo_label} (демо)" if demo_label else os.getenv("HERDOS_ADMIN_NAME", username)
+    return {"username": username, "full_name": full_name, "role": role}
 
 
 def _current_user(authorization: str | None = Header(default=None)) -> dict:
@@ -157,7 +165,24 @@ def health():
 
 @app.get("/api/auth/demo-accounts", tags=["auth"])
 def demo_accounts():
-    return []
+    return [{"role": key, "label": value["label"]} for key, value in DEMO_ROLES.items()]
+
+
+@app.post("/api/auth/demo/{role}", tags=["auth"])
+def demo_login(role: str):
+    demo_role = DEMO_ROLES.get(role)
+    if demo_role is None:
+        raise HTTPException(status_code=404, detail="Неизвестная демо-роль")
+    if len(os.getenv("HERDOS_JWT_SECRET", "")) < 32:
+        raise HTTPException(status_code=503, detail="Демо-режим не настроен: отсутствует HERDOS_JWT_SECRET")
+    role_name = demo_role["role"]
+    username = f"demo-{role}"
+    return {
+        "access_token": create_token(username, role_name),
+        "token_type": "bearer",
+        "user": _user_payload(username, role_name),
+        "permissions": _role_permissions(role_name),
+    }
 
 
 @app.post("/api/auth/login", tags=["auth"])
@@ -428,7 +453,7 @@ async def _upload_bytes(file: UploadFile) -> bytes:
 @app.get("/api/import/history", tags=["imports"])
 def import_history(
     limit: int = Query(default=8, ge=1, le=50),
-    _: dict = Depends(_require("import:run")),
+    _: dict = Depends(_require("imports:read")),
     db: Session = Depends(get_db),
 ):
     rows = db.scalars(select(ImportHistory).order_by(ImportHistory.id.desc()).limit(limit))

@@ -19,6 +19,8 @@ nav button{padding:9px 13px;border:0;border-radius:9px;background:transparent;co
 nav button:hover{background:var(--green2);color:var(--green)}
 nav button.on{background:var(--green2);color:var(--green)}
 .who{color:var(--mut);font-size:13px;white-space:nowrap}
+.role-picker{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:12px;white-space:nowrap}
+.role-picker select{padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);font:inherit}
 main{max-width:1280px;margin:auto;padding:34px 28px 64px}
 h1{margin:0;font-size:clamp(25px,3vw,34px);line-height:1.2;letter-spacing:-1px}
 h2{margin:0 0 14px;font-size:17px;letter-spacing:-.2px}
@@ -115,8 +117,8 @@ summary{cursor:pointer;color:var(--blue);font-size:13px;font-weight:600}
 const $=s=>document.querySelector(s);
 const esc=v=>v==null?"":String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=d=>d?String(d).slice(0,10).split("-").reverse().join("."):"—";
-const ROLE={zootechnician:"Зоотехник",veterinarian:"Ветврач",operator:"Оператор",manager:"Руководитель"};
-const S={token:sessionStorage.getItem("t"),user:null,perms:[],tab:"herd",searchSeq:0};
+const ROLE={zootechnician:"Зоотехник",veterinarian:"Ветврач",operator:"Оператор",manager:"Руководитель",demo_master:"Мастер",demo_admin:"Администратор"};
+const S={token:null,user:null,perms:[],tab:"herd",searchSeq:0,demoRole:"master"};
 const API_BASE=String(window.HERDOS_API_BASE||"").replace(/\/+$/,"");
 
 function apiUrl(path){
@@ -126,8 +128,13 @@ function apiUrl(path){
 }
 async function api(path,opt={}){
   opt.headers=Object.assign({},opt.headers||{}); if(S.token) opt.headers.Authorization="Bearer "+S.token;
-  const r=await fetch(apiUrl(path),opt);
-  if(r.status===401&&S.token){logout();throw new Error("Сессия закончилась, войдите снова");}
+  let r=await fetch(apiUrl(path),opt);
+  if(r.status===401&&S.token){
+    const session=await requestDemoSession(S.demoRole);
+    S.token=session.access_token; S.user=session.user; S.perms=session.permissions;
+    opt.headers.Authorization="Bearer "+S.token;
+    r=await fetch(apiUrl(path),opt);
+  }
   const body=await jsonResponse(r);
   if(!r.ok) throw new Error((body&&(typeof body.detail==="string"?body.detail:JSON.stringify(body.detail)))||("Ошибка "+r.status));
   return body;
@@ -139,39 +146,36 @@ async function jsonResponse(r){
   try{return await r.json();}
   catch{throw new Error(`Сервер вернул некорректный JSON (HTTP ${r.status}).`);}
 }
-function logout(){S.token=null;S.user=null;sessionStorage.removeItem("t");renderLogin();}
-
-/* ---------- вход ---------- */
-async function renderLogin(msg){
-  let demo=[], demoError=null; try{demo=await api("/api/auth/demo-accounts");}catch(e){demoError=e.message;}
-  $("#app").innerHTML=`<div class="login-wrap"><section class="login-story"><div class="logo"><span class="brand-mark">H</span> HerdOS</div>
-  <div class="login-copy"><div class="eyebrow">Управление стадом</div><h1>Вся история животного — в одном месте</h1><p>Паспорта КРС, события и важные сигналы для команды молочного комплекса.</p></div>
-  <div class="login-note">Защищённый доступ для сотрудников хозяйства</div></section><section class="login-panel"><div class="login">
-  <h2>${demo.length?"Выберите свою роль":"Вход в HerdOS"}</h2><p class="sub">${demo.length?"Демонстрационный режим — войдите одним нажатием.":"Введите учётные данные сотрудника."}</p>
-  ${demo.length?`<div class="roles">${demo.map(d=>`<button class="primary" data-u="${esc(d.username)}" data-p="${esc(d.password)}">Войти как ${esc(d.label)}</button>`).join("")}</div>`:""}
-  ${demoError?`<div class="warnbox">${esc(demoError)}</div>`:""}
-  <details ${demo.length?"":"open"}><summary>${demo.length?"Войти с учётной записью":"Вход по логину и паролю"}</summary><div style="margin-top:14px"><input type="text" id="lu" placeholder="Логин" autocomplete="username"><div style="height:10px"></div><input type="password" id="lp" placeholder="Пароль" autocomplete="current-password"><button class="primary" id="lgo">Войти в систему</button></div></details>
-  <div class="err" id="lerr" role="alert">${esc(msg||"")}</div></div></section></div>`;
-  document.querySelectorAll(".roles button").forEach(b=>b.onclick=()=>doLogin(b.dataset.u,b.dataset.p));
-  const go=()=>doLogin($("#lu").value,$("#lp").value); $("#lgo").onclick=go; $("#lp").onkeydown=e=>{if(e.key==="Enter")go();};
+async function requestDemoSession(role){
+  const r=await fetch(apiUrl(`/api/auth/demo/${encodeURIComponent(role)}`),{method:"POST"});
+  const body=await jsonResponse(r);
+  if(!r.ok) throw new Error(body.detail||"Не удалось открыть демо-режим");
+  return body;
 }
-async function doLogin(u,p){
-  try{
-    const r=await fetch(apiUrl("/api/auth/login"),{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({username:u,password:p})});
-    const b=await jsonResponse(r); if(!r.ok) throw new Error(b.detail||"Ошибка входа");
-    S.token=b.access_token;sessionStorage.setItem("t",S.token);S.user=b.user;S.perms=b.permissions;S.tab="herd";renderShell();
-  }catch(e){const el=$("#lerr"); if(el) el.textContent=e.message;}
+async function selectDemoRole(role){
+  const session=await requestDemoSession(role);
+  S.token=session.access_token; S.user=session.user; S.perms=session.permissions;
+  S.demoRole=role; S.tab="herd"; renderShell();
+}
+async function boot(){
+  try{await selectDemoRole(S.demoRole);}
+  catch(e){$("#app").innerHTML=`<main><div class="card err">${esc(e.message)}</div></main>`;}
 }
 
 /* ---------- каркас ---------- */
 function renderShell(){
-  const tabs=[["herd","Стадо"],["passport","Паспорт животного"]]; if(S.perms.includes("import:run")) tabs.push(["import","Загрузка данных"]);
+  const canViewImports=S.perms.includes("imports:read")||S.perms.includes("import:run");
+  const tabs=[["herd","Стадо"],["passport","Паспорт животного"]]; if(canViewImports) tabs.push(["import","Загрузки"]);
   $("#app").innerHTML=`<header><div class="bar"><span class="logo"><span class="brand-mark">H</span>HerdOS</span><nav aria-label="Основная навигация">${tabs.map(([k,l])=>`<button data-t="${k}" class="${S.tab===k?"on":""}" ${S.tab===k?'aria-current="page"':""}>${l}</button>`).join("")}</nav>
-  <span class="who">${esc(S.user.full_name)} · ${ROLE[S.user.role]||""}</span><button class="ghost" id="out">Выйти</button></div></header><main id="main"></main>`;
+  <span class="who">Публичное демо · ${ROLE[S.user.role]||""}</span><label class="role-picker">Роль
+  <select id="demo-role" aria-label="Переключить демо-роль"><option value="master" ${S.demoRole==="master"?"selected":""}>Мастер</option><option value="admin" ${S.demoRole==="admin"?"selected":""}>Администратор</option></select></label></div></header><main id="main"></main>`;
   document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{S.tab=b.dataset.t;renderShell();});
-  $("#out").onclick=logout; ({herd:renderHerd,passport:()=>renderPassport(),import:renderImport})[S.tab]();
+  $("#demo-role").onchange=async e=>{
+    try{await selectDemoRole(e.target.value);}
+    catch(error){$("#main").innerHTML=`<div class="err">${esc(error.message)}</div>`;}
+  };
+  ({herd:renderHerd,passport:()=>renderPassport(),import:renderImport})[S.tab]();
 }
-async function boot(){ if(!S.token) return renderLogin(); try{const m=await api("/api/auth/me");S.user=m.user;S.perms=m.permissions;renderShell();}catch(e){renderLogin();} }
 
 /* ---------- стадо ---------- */
 async function renderHerd(){
@@ -179,6 +183,12 @@ async function renderHerd(){
   try{
     const s=await api("/api/herd/summary");
     const max=Math.max(1,...s.groups.map(g=>g.count));
+    /*
+      Dashboard cards use server-computed values from /api/herd/summary:
+      herd and total counts come from Animal.status; incomplete_total counts
+      in-herd animals missing at least one required history item; milk_withdrawal
+      lists medical events whose course and milk-wait period has not ended.
+    */
     m.innerHTML=`<section class="hero"><div><div class="eyebrow">HerdOS · обзор хозяйства</div><h1>${s.total_animals?"Контроль стада — в одном окне":"Начните с загрузки данных"}</h1>
     <p class="sub">${s.last_import?`Последнее обновление: ${fmt(s.last_import.finished_at)} · ${esc(s.last_import.filename)}`:"Показатели и история животных появятся после загрузки реестра."}</p></div>
     <div class="hero-actions"><button class="primary" id="findAnimal">Найти животное</button>${S.perms.includes("import:run")?'<button class="ghost" data-goto="import">Загрузить данные</button>':""}</div></section>
@@ -193,7 +203,7 @@ async function renderHerd(){
     <section class="card"><h2>Молоко под ожиданием</h2>${milkBlock(s.milk_withdrawal)}</section></div>
     <div class="section-head"><h2>Качество истории</h2><span class="mut">Пробелы по фактическим данным</span></div>
     <section class="card"><div id="reasons" class="status-list">${s.incomplete_reasons.map(r=>`<button class="ghost" data-r="${esc(r.code)}">${esc(r.title)} · <b>${r.count}</b></button>`).join("")||'<span class="milk-safe">Неполных историй не найдено</span>'}</div><div id="inc"></div></section>`:
-    `<section class="card" style="margin-top:18px"><h2>В базе пока нет животных</h2><p class="sub">Загрузите Excel-файл на вкладке «Загрузка данных», чтобы начать работу с составом стада и паспортами.</p></section>`}`;
+    `<section class="card" style="margin-top:18px"><h2>В демо-базе пока нет животных</h2><p class="sub">Показатели и паспорта появятся после того, как владелец загрузит реестр. Публичный демо-режим предназначен только для просмотра.</p></section>`}`;
     $("#findAnimal").onclick=()=>{S.tab="passport";renderShell();};
     document.querySelectorAll("[data-goto]").forEach(b=>b.onclick=()=>{S.tab=b.dataset.goto;renderShell();});
     document.querySelectorAll("#reasons button").forEach(b=>b.onclick=()=>loadIncomplete(b.dataset.r));
@@ -235,6 +245,8 @@ async function search(){
 async function showPassport(id){
   const box=$("#pass"); box.innerHTML='<p class="mut">Загрузка…</p>'; window.scrollTo({top:0,behavior:"smooth"});
   try{
+    // Lactation counts, dates, averages, and maxima are computed by the API from animal_events.
+    // Readings marked with quality_flag remain in the test count but are excluded from milk averages and maxima.
     const p=await api("/api/animals/"+id+"/passport"), a=p.animal;
     const sexRu=a.sex==="F"?"самка":a.sex==="M"?"самец":"не указан";
     const oldNums=p.identifiers.filter(i=>i.kind==="inv").map(i=>i.value).filter(v=>String(v)!==String(a.inv_no));
@@ -257,11 +269,14 @@ async function showPassport(id){
 /* ---------- загрузка Excel ---------- */
 let FILE=null;
 function renderImport(){
-  $("#main").innerHTML=`<div class="eyebrow">Работа с данными</div><h1>Загрузка из Excel</h1><p class="sub">Проверьте содержимое книги перед импортом. Записи попадут в базу только после вашего подтверждения.</p>
+  const canImport=S.perms.includes("import:run");
+  $("#main").innerHTML=`<div class="eyebrow">Работа с данными</div><h1>${canImport?"Загрузка из Excel":"История загрузок"}</h1>
+  ${canImport?`<p class="sub">Проверьте содержимое книги перед импортом. Записи попадут в базу только после вашего подтверждения.</p>
   <div class="drop" style="margin-top:22px"><div class="metric-icon" style="margin:0 auto 14px">↥</div><h2>Загрузите книгу хозяйства</h2><p class="mut">Поддерживаются файлы .xlsx и .xlsm</p><label class="primary">Выбрать файл<input type="file" id="f" accept=".xlsx,.xlsm" hidden></label><div id="fn" class="mut" style="margin-top:12px"></div></div>
-  <div id="out"></div><div class="section-head"><h2>История загрузок</h2><span class="mut">Последние 8 операций</span></div><div class="card"><div id="hist" class="mut">Загрузка истории…</div></div>`;
-  $("#f").onchange=e=>{FILE=e.target.files[0]; $("#fn").textContent=FILE?FILE.name:""; if(FILE) preview();};
-  loadHistory();
+  <div id="out"></div>`:`<p class="sub">Публичный демо-режим: здесь можно посмотреть последние загрузки. Импорт отключён, чтобы посетители не меняли общие данные.</p><div class="warnbox">Демо-доступ открыт для просмотра. Загрузка файлов доступна только владельцу через защищённый API.</div>`}
+  ${S.perms.includes("imports:read")?`<div class="section-head"><h2>История загрузок</h2><span class="mut">Последние 8 операций</span></div><div class="card"><div id="hist" class="mut">Загрузка истории…</div></div>`:""}`;
+  if(canImport) $("#f").onchange=e=>{FILE=e.target.files[0]; $("#fn").textContent=FILE?FILE.name:""; if(FILE) preview();};
+  if(S.perms.includes("imports:read")) loadHistory();
 }
 async function loadHistory(){
   try{
