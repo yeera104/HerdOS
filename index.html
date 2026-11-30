@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HerdOS — цифровой паспорт КРС</title>
+<style>
+:root{--bg:#f4f6f5;--card:#fff;--ink:#1c2b26;--mut:#6b7a74;--line:#e1e7e4;--green:#1f6b4f;--green2:#e6f2ec;--blue:#1d5f9c;--red:#b3392f;--amber:#b7791f}
+@media (prefers-color-scheme:dark){:root{--bg:#151a18;--card:#1e2623;--ink:#e8efec;--mut:#98a8a1;--line:#2c3834;--green:#5cc29b;--green2:#1f332b;--blue:#6fb2ee;--red:#ef8a80;--amber:#e5b457}}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.bar{max-width:1100px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.logo{font-weight:700;font-size:20px;color:var(--green);letter-spacing:.3px}
+nav{display:flex;gap:4px;flex:1}
+nav button{background:none;border:0;padding:8px 14px;border-radius:8px;font:inherit;color:var(--mut);cursor:pointer}
+nav button.on{background:var(--green2);color:var(--green);font-weight:600}
+.who{color:var(--mut);font-size:13px}
+main{max-width:1100px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:22px;margin:0 0 4px} h2{font-size:17px;margin:24px 0 10px} .sub{color:var(--mut);margin:0 0 18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.big{font-size:30px;font-weight:700;color:var(--green);line-height:1.1} .lbl{color:var(--mut);font-size:13px}
+button.primary,label.primary{background:var(--green);color:#fff;border:0;padding:10px 18px;border-radius:9px;font:inherit;font-weight:600;cursor:pointer;display:inline-block}
+button.primary:disabled{opacity:.5;cursor:default} button.ghost{background:none;border:1px solid var(--line);color:var(--ink);padding:9px 16px;border-radius:9px;font:inherit;cursor:pointer}
+input[type=text],input[type=password]{width:100%;padding:11px 14px;border:1px solid var(--line);border-radius:9px;font:inherit;background:var(--card);color:var(--ink)}
+table{width:100%;border-collapse:collapse} th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;font-size:14px} th{color:var(--mut);font-weight:500;font-size:13px}
+tr.click{cursor:pointer} tr.click:hover{background:var(--green2)}
+.bars .row{display:flex;align-items:center;gap:10px;margin:5px 0}.bars .name{width:170px;font-size:14px}.bars .track{flex:1;background:var(--green2);border-radius:6px;height:18px}.bars .fill{background:var(--green);height:100%;border-radius:6px}.bars .n{width:44px;text-align:right;font-variant-numeric:tabular-nums}
+.pill{display:inline-block;padding:1px 9px;border-radius:99px;font-size:12px;background:var(--green2);color:var(--green)} .pill.red{background:#f8e3e0;color:var(--red)} .pill.amber{background:#f7ecd5;color:var(--amber)}
+.login{max-width:430px;margin:8vh auto;text-align:center} .roles{display:grid;gap:10px;margin:22px 0}.roles button{padding:14px;font-size:16px}
+.err{color:var(--red);margin:10px 0}.ok{color:var(--green)}
+.tl{position:relative;margin:6px 0 0 8px;padding-left:22px;border-left:2px solid var(--line)}
+.ev{position:relative;padding:0 0 14px}.ev::before{content:"";position:absolute;left:-29px;top:5px;width:12px;height:12px;border-radius:50%;background:var(--mut);border:2px solid var(--card)}
+.ev.birth::before,.ev.arrival::before{background:var(--green)}.ev.calving::before{background:#c06a9a}.ev.breeding::before{background:var(--blue)}.ev.medical::before{background:var(--red)}.ev.vaccination::before,.ev.test::before{background:var(--amber)}.ev.milk::before{background:#3a9bb5}.ev.disposal::before{background:#000}
+.ev .d{color:var(--mut);font-size:12px}.ev .t{font-weight:600}.ev .x{color:var(--mut);font-size:14px}.ev a{color:var(--blue);cursor:pointer}
+.two{display:grid;gap:12px;grid-template-columns:1fr 1fr}@media(max-width:700px){.two{grid-template-columns:1fr}.bars .name{width:110px}}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:30px;text-align:center}
+details{margin:4px 0} summary{cursor:pointer;color:var(--blue)} .mut{color:var(--mut)}
+.warnbox{background:#f7ecd5;color:#6a4a0b;border-radius:10px;padding:10px 14px;margin:10px 0}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const esc=v=>v==null?"":String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=d=>d?String(d).slice(0,10).split("-").reverse().join("."):"—";
+const ROLE={zootechnician:"Зоотехник",veterinarian:"Ветврач",operator:"Оператор",manager:"Руководитель"};
+const S={token:sessionStorage.getItem("t"),user:null,perms:[],tab:"herd"};
+
+async function api(path,opt={}){
+  opt.headers=Object.assign({},opt.headers||{}); if(S.token) opt.headers.Authorization="Bearer "+S.token;
+  const r=await fetch(path,opt);
+  if(r.status===401&&S.token){logout();throw new Error("Сессия закончилась, войдите снова");}
+  let body=null; try{body=await r.json();}catch(e){}
+  if(!r.ok) throw new Error((body&&(typeof body.detail==="string"?body.detail:JSON.stringify(body.detail)))||("Ошибка "+r.status));
+  return body;
+}
+function logout(){S.token=null;S.user=null;sessionStorage.removeItem("t");renderLogin();}
+
+/* ---------- вход ---------- */
+async function renderLogin(msg){
+  let demo=[]; try{demo=await api("/api/demo-accounts");}catch(e){}
+  $("#app").innerHTML=`<div class="login card"><div class="logo" style="font-size:30px">HerdOS</div>
+  <p class="sub">Цифровой паспорт КРС для молочного комплекса</p>
+  ${demo.length?`<p class="mut">Демо-режим: войдите под любой ролью</p><div class="roles">${demo.map(d=>`<button class="primary" data-u="${esc(d.username)}" data-p="${esc(d.password)}">Войти как ${esc(d.label.toLowerCase())}</button>`).join("")}</div>`:""}
+  <details ${demo.length?"":"open"}><summary>Войти по логину и паролю</summary><div style="text-align:left;margin-top:10px"><input type="text" id="lu" placeholder="Логин" autocomplete="username"><div style="height:8px"></div><input type="password" id="lp" placeholder="Пароль" autocomplete="current-password"><div style="height:10px"></div><button class="primary" id="lgo" style="width:100%">Войти</button></div></details>
+  <div class="err" id="lerr">${esc(msg||"")}</div></div>`;
+  document.querySelectorAll(".roles button").forEach(b=>b.onclick=()=>doLogin(b.dataset.u,b.dataset.p));
+  const go=()=>doLogin($("#lu").value,$("#lp").value); $("#lgo").onclick=go; $("#lp").onkeydown=e=>{if(e.key==="Enter")go();};
+}
+async function doLogin(u,p){
+  try{
+    const r=await fetch("/api/auth/login",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({username:u,password:p})});
+    const b=await r.json(); if(!r.ok) throw new Error(b.detail||"Ошибка входа");
+    S.token=b.access_token;sessionStorage.setItem("t",S.token);S.user=b.user;S.perms=b.permissions;S.tab="herd";renderShell();
+  }catch(e){const el=$("#lerr"); if(el) el.textContent=e.message;}
+}
+
+/* ---------- каркас ---------- */
+function renderShell(){
+  const tabs=[["herd","Стадо"],["passport","Паспорт животного"]]; if(S.perms.includes("import:run")) tabs.push(["import","Загрузка данных"]);
+  $("#app").innerHTML=`<header><div class="bar"><span class="logo">HerdOS</span><nav>${tabs.map(([k,l])=>`<button data-t="${k}" class="${S.tab===k?"on":""}">${l}</button>`).join("")}</nav>
+  <span class="who">${esc(S.user.full_name)} · ${ROLE[S.user.role]||""}</span><button class="ghost" id="out">Выйти</button></div></header><main id="main"></main>`;
+  document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{S.tab=b.dataset.t;renderShell();});
+  $("#out").onclick=logout; ({herd:renderHerd,passport:()=>renderPassport(),import:renderImport})[S.tab]();
+}
+async function boot(){ if(!S.token) return renderLogin(); try{const m=await api("/api/auth/me");S.user=m.user;S.perms=m.permissions;renderShell();}catch(e){renderLogin();} }
+
+/* ---------- стадо ---------- */
+async function renderHerd(){
+  const m=$("#main"); m.innerHTML='<p class="mut">Загрузка…</p>';
+  try{
+    const s=await api("/api/herd/summary");
+    if(!s.total_animals){m.innerHTML=`<div class="card"><h1>В базе пока нет животных</h1><p class="sub">Загрузите Excel-файл на вкладке «Загрузка данных», и здесь появится картина по стаду.</p></div>`;return;}
+    const max=Math.max(1,...s.groups.map(g=>g.count));
+    m.innerHTML=`<h1>Картина по стаду</h1><p class="sub">${s.last_import?`Данные загружены из файла «${esc(s.last_import.filename)}», ${fmt(s.last_import.finished_at)}`:""}</p>
+    <div class="grid"><div class="card"><div class="big">${s.in_herd}</div><div class="lbl">голов сейчас в стаде</div></div>
+    <div class="card"><div class="big">${s.total_animals}</div><div class="lbl">всего животных в базе, включая выбывших</div></div>
+    <div class="card"><div class="big" style="color:var(--amber)">${s.incomplete_total}</div><div class="lbl">в стаде с неполной историей</div></div>
+    <div class="card"><div class="big" style="color:var(--red)">${s.milk_withdrawal.items.length}</div><div class="lbl">коров с молоком под ожиданием</div></div></div>
+    <h2>Сколько голов в каждой группе</h2><div class="card bars">${s.groups.map(g=>`<div class="row"><div class="name">${esc(g.name)}</div><div class="track"><div class="fill" style="width:${g.count/max*100}%"></div></div><div class="n">${g.count}</div></div>`).join("")}</div>
+    <h2>Состояние животных в базе</h2><div class="card">${Object.entries(s.by_status).map(([k,v])=>`<span class="pill" style="margin-right:8px">${esc(k)}: ${v}</span>`).join("")}</div>
+    <h2>Молоко под ожиданием</h2><div class="card">${milkBlock(s.milk_withdrawal)}</div>
+    <h2>У каких животных история неполная</h2><div class="card"><p class="sub" style="margin-bottom:8px">Правила считаются по фактическим данным: чего нет в загруженных таблицах.</p>
+    <div id="reasons">${s.incomplete_reasons.map(r=>`<button class="ghost" data-r="${r.code}" style="margin:0 8px 8px 0">${esc(r.title)}: <b>${r.count}</b></button>`).join("")||"Неполных историй не найдено"}</div><div id="inc"></div></div>`;
+    document.querySelectorAll("#reasons button").forEach(b=>b.onclick=()=>loadIncomplete(b.dataset.r));
+    document.querySelectorAll("[data-pid]").forEach(el=>el.onclick=()=>openPassport(el.dataset.pid));
+  }catch(e){m.innerHTML=`<div class="err">${esc(e.message)}</div>`;}
+}
+function milkBlock(w){
+  if(!w.as_of) return '<span class="mut">Нет данных о лечении.</span>';
+  const head=`<p class="sub" style="margin-bottom:8px">По состоянию на ${fmt(w.as_of)} (последняя запись в ветеринарном журнале). Срок = дата лечения + курс + ожидание по молоку.</p>`;
+  if(!w.items.length) return head+'<span class="ok">Молоко от всех коров можно сдавать.</span>';
+  return head+`<table><tr><th>Корова</th><th>Болезнь</th><th>Лечили</th><th>Не сдавать до</th></tr>${w.items.map(i=>`<tr class="click" data-pid="${i.id}"><td>${esc(i.inzh||i.inv_no)} ${esc(i.name||"")}</td><td>${esc(i.disease)}</td><td>${fmt(i.treated)}</td><td><span class="pill red">${fmt(i.until)}</span></td></tr>`).join("")}</table>`;
+}
+async function loadIncomplete(code){
+  const box=$("#inc"); box.innerHTML='<p class="mut">Загрузка…</p>';
+  const rows=await api("/api/herd/incomplete?limit=300&reason="+code);
+  box.innerHTML=`<table><tr><th>ИНЖ</th><th>Инв. №</th><th>Кличка</th><th>Группа</th><th>Чего не хватает</th></tr>${rows.map(r=>`<tr class="click" data-pid="${r.id}"><td>${esc(r.inzh||"—")}</td><td>${esc(r.inv_no)}</td><td>${esc(r.name)}</td><td>${esc(r.group)}</td><td>${r.reasons.map(x=>`<span class="pill amber">${esc(x)}</span>`).join(" ")}</td></tr>`).join("")}</table>${rows.length>=300?'<p class="mut">Показаны первые 300.</p>':""}`;
+  box.querySelectorAll("[data-pid]").forEach(el=>el.onclick=()=>openPassport(el.dataset.pid));
+}
+
+/* ---------- паспорт ---------- */
+function openPassport(id){S.tab="passport";renderShell();showPassport(id);}
+function renderPassport(){
+  $("#main").innerHTML=`<h1>Паспорт животного</h1><p class="sub">Найдите корову по ИНЖ, инвентарному номеру или кличке</p>
+  <input type="text" id="q" placeholder="Например: KZT146509510, 1001 или Thea" autofocus><div id="res" style="margin-top:12px"></div><div id="pass"></div>`;
+  let t; $("#q").oninput=()=>{clearTimeout(t);t=setTimeout(search,250);}; search();
+}
+async function search(){
+  const q=$("#q").value.trim(); const box=$("#res");
+  try{
+    const r=await api("/api/animals?limit=30&q="+encodeURIComponent(q));
+    if(!r.items.length){box.innerHTML='<p class="mut">Ничего не найдено.</p>';return;}
+    box.innerHTML=`<div class="card" style="padding:6px 8px"><table><tr><th>ИНЖ</th><th>Инв. №</th><th>Кличка</th><th>Группа</th><th>Статус</th></tr>${r.items.map(a=>`<tr class="click" data-pid="${a.id}"><td>${esc(a.inzh||"—")}</td><td>${esc(a.inv_no)}</td><td>${esc(a.name)}</td><td>${esc(a.group)}</td><td><span class="pill ${a.status==="in_herd"?"":"red"}">${esc(a.status_ru)}</span></td></tr>`).join("")}</table></div><p class="mut">Найдено: ${r.total}${r.total>30?", показаны первые 30":""}</p>`;
+    box.querySelectorAll("[data-pid]").forEach(el=>el.onclick=()=>showPassport(el.dataset.pid));
+  }catch(e){box.innerHTML=`<div class="err">${esc(e.message)}</div>`;}
+}
+async function showPassport(id){
+  const box=$("#pass"); box.innerHTML='<p class="mut">Загрузка…</p>'; window.scrollTo({top:0,behavior:"smooth"});
+  try{
+    const p=await api("/api/animals/"+id+"/passport"), a=p.animal;
+    const sexRu=a.sex==="F"?"самка":a.sex==="M"?"самец":"не указан";
+    const oldNums=p.identifiers.filter(i=>i.kind==="inv").map(i=>i.value).filter(v=>String(v)!==String(a.inv_no));
+    box.innerHTML=`<div class="card" style="margin-top:16px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><h1>${esc(a.name||"Без клички")} <span class="pill ${a.status==="in_herd"?"":"red"}">${esc(a.status_ru)}</span></h1>
+      <div class="mut">ИНЖ <b>${esc(a.inzh||"не указан")}</b> · инв. № <b>${esc(a.inv_no)}</b></div></div></div>
+      ${p.incomplete.length?`<div class="warnbox"><b>История неполная:</b> ${p.incomplete.map(esc).join("; ")}</div>`:""}
+      <div class="two" style="margin-top:12px"><table>
+      <tr><th>Пол</th><td>${sexRu}</td></tr><tr><th>Дата рождения</th><td>${fmt(a.birth_date)}</td></tr><tr><th>Порода</th><td>${esc(a.breed||"—")}</td></tr>
+      <tr><th>Группа</th><td>${esc(a.group||"—")}</td></tr><tr><th>Происхождение</th><td>${esc({own:"собственное воспроизводство",import:"импорт",purchase:"покупка"}[a.origin]||a.origin||"—")}${a.origin_detail?", "+esc(a.origin_detail):""}</td></tr></table>
+      <table><tr><th>Мать</th><td>${p.mother?`<a style="color:var(--blue);cursor:pointer" data-pid="${p.mother.id}">${esc(p.mother.inzh||p.mother.inv_no)} ${esc(p.mother.name||"")}</a>`:"—"}</td></tr>
+      <tr><th>Отец</th><td>${p.father?esc(p.father.name)+" ("+esc(p.father.code)+")":esc(p.father_raw||"—")}</td></tr>
+      <tr><th>Потомство</th><td>${p.offspring.length?p.offspring.map(o=>`<a style="color:var(--blue);cursor:pointer" data-pid="${o.id}">${esc(o.inv_no)}</a>`).join(", "):"—"}</td></tr>
+      ${oldNums.length?`<tr><th>Другие номера</th><td>${oldNums.map(esc).join(", ")}</td></tr>`:""}${a.note?`<tr><th>Примечание</th><td>${esc(a.note)}</td></tr>`:""}</table></div></div>
+      <h2>История от рождения до сегодняшнего дня</h2><div class="card">${p.timeline.length?`<div class="tl">${p.timeline.map(e=>`<div class="ev ${e.type}"><div class="d">${fmt(e.date)}</div><div class="t">${esc(e.title)}</div><div class="x">${esc(e.details)}${e.link?` <a data-pid="${e.link}">открыть</a>`:""}</div></div>`).join("")}</div>`:'<span class="mut">Событий не найдено.</span>'}</div>
+      ${p.lactations.length?`<h2>Удои по лактациям</h2><div class="card"><table><tr><th>Лактация</th><th>Контрольных дойк</th><th>Период</th><th>Средний удой, кг</th><th>Максимум, кг</th></tr>${p.lactations.map(l=>`<tr><td>${l.lactation||"не определена"}</td><td>${l.tests}</td><td>${fmt(l.first)} — ${fmt(l.last)}</td><td>${l.avg_kg??"—"}</td><td>${l.max_kg??"—"}</td></tr>`).join("")}</table></div>`:""}`;
+    box.querySelectorAll("[data-pid]").forEach(el=>el.onclick=()=>showPassport(el.dataset.pid));
+  }catch(e){box.innerHTML=`<div class="err">${esc(e.message)}</div>`;}
+}
+
+/* ---------- загрузка Excel ---------- */
+let FILE=null;
+function renderImport(){
+  $("#main").innerHTML=`<h1>Загрузка данных из Excel</h1><p class="sub">Один файл с таблицами от всех служб. Сначала проверка: ничего не сохраняется, пока вы не подтвердите.</p>
+  <div class="drop card"><p class="mut" style="margin-top:0">Файл .xlsx или .xls</p><label class="primary">Выбрать файл<input type="file" id="f" accept=".xlsx,.xlsm,.xls" hidden></label><div id="fn" class="mut" style="margin-top:10px"></div></div>
+  <div id="out"></div><div class="card" style="margin-top:16px"><b>Последние загрузки</b><div id="hist" class="mut">…</div></div>`;
+  $("#f").onchange=e=>{FILE=e.target.files[0]; $("#fn").textContent=FILE?FILE.name:""; if(FILE) preview();};
+  loadHistory();
+}
+async function loadHistory(){
+  try{const h=await api("/api/import/history?limit=8"); $("#hist").innerHTML=h.length?`<table>${h.map(x=>`<tr><td>${fmt(x.started_at)}</td><td>${esc(x.filename)}</td><td><span class="pill ${x.status==="committed"?"":"red"}">${esc({committed:"загружено",failed:"ошибка",running:"идёт"}[x.status]||x.status)}</span></td><td class="mut">${x.stats&&x.stats.animals_created!=null?`новых животных: ${x.stats.animals_created}, событий: ${x.stats.events_inserted}`:""}</td></tr>`).join("")}</table>`:"Пока нет";}catch(e){}
+}
+function fd(){const f=new FormData();f.append("file",FILE);return f;}
+async function preview(){
+  const out=$("#out"); out.innerHTML='<p class="mut">Читаю файл и проверяю данные… это займёт несколько секунд.</p>';
+  try{
+    const r=await api("/api/import/preview",{method:"POST",body:fd()});
+    const miss=Object.entries(r.sheets).filter(([k,v])=>v.status!=="ok").map(([k,v])=>r.entities[k]);
+    if(!r.can_commit){out.innerHTML=`<div class="card"><div class="err">${esc(r.reason)}</div></div>`;return;}
+    const t=r.totals||{}, ev=r.stats.events||{}, evTotal=Object.values(ev).reduce((a,b)=>a+b,0);
+    out.innerHTML=`<h2>Что найдено в файле</h2><div class="grid"><div class="card"><div class="big">${r.stats.animals_total}</div><div class="lbl">животных</div></div><div class="card"><div class="big">${evTotal}</div><div class="lbl">событий (осеменения, отёлы, удои, лечение и др.)</div></div>
+    <div class="card"><div class="big" style="color:var(--blue)">${t.fixed||0}</div><div class="lbl">значений исправлено автоматически</div></div><div class="card"><div class="big" style="color:var(--amber)">${(t.review||0)+(t.warning||0)}</div><div class="lbl">требуют внимания</div></div>
+    <div class="card"><div class="big" style="color:var(--red)">${t.error||0}</div><div class="lbl">строк отклонено</div></div></div>
+    ${miss.length?`<div class="warnbox">Не найдены листы: ${miss.map(esc).join(", ")}. Остальное будет загружено.</div>`:""}
+    ${r.already_imported_as?`<div class="warnbox">Этот файл уже загружался. Повторная загрузка безопасна: дублей не будет.</div>`:""}
+    <h2>Что исправлено и что проверить</h2><div class="card"><table><tr><th></th><th>Что</th><th>Сколько</th></tr>${r.issues.map(i=>`<tr><td><span class="pill ${i.severity==="error"?"red":i.severity==="fixed"?"":"amber"}">${{error:"отклонено",review:"проверить",warning:"внимание",fixed:"исправлено"}[i.severity]}</span></td><td>${esc(i.title)}<details><summary>примеры</summary>${i.examples.map(x=>`<div class="mut">лист «${esc(x.sheet)}», строка ${x.row}: ${esc(x.message)}</div>`).join("")}</details></td><td>${i.count}</td></tr>`).join("")||"<tr><td colspan=3>Замечаний нет</td></tr>"}</table></div>
+    <div style="margin-top:16px"><button class="primary" id="go">Загрузить в базу</button> <button class="ghost" id="no">Отмена</button><div id="res"></div></div>`;
+    $("#no").onclick=()=>{FILE=null;renderImport();}; $("#go").onclick=commit;
+  }catch(e){out.innerHTML=`<div class="card"><div class="err">${esc(e.message)}</div></div>`;}
+}
+async function commit(){
+  const b=$("#go"); b.disabled=true; b.textContent="Загружаю…";
+  try{
+    const r=await api("/api/import/commit",{method:"POST",body:fd()}), s=r.stats;
+    $("#res").innerHTML=`<div class="card ok" style="margin-top:12px"><b>Готово.</b> Новых животных: ${s.animals_created}, новых событий: ${s.events_inserted}${s.events_skipped_existing&&Object.keys(s.events_skipped_existing).length?`, уже были в базе: ${Object.values(s.events_skipped_existing).reduce((a,b)=>a+b,0)}`:""}. <a style="color:var(--blue);cursor:pointer" id="seeherd">Посмотреть стадо</a></div>`;
+    $("#seeherd").onclick=()=>{S.tab="herd";renderShell();}; b.style.display="none"; loadHistory();
+  }catch(e){b.disabled=false;b.textContent="Загрузить в базу";$("#res").innerHTML=`<div class="err">${esc(e.message)}</div>`;}
+}
+boot();
+</script>
+</body>
+</html>
