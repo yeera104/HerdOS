@@ -109,6 +109,7 @@ summary{cursor:pointer;color:var(--blue);font-size:13px;font-weight:600}
 </head>
 <body>
 <div id="app"></div>
+<script src="./config.js"></script>
 <script>
 "use strict";
 const $=s=>document.querySelector(s);
@@ -116,10 +117,16 @@ const esc=v=>v==null?"":String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;"
 const fmt=d=>d?String(d).slice(0,10).split("-").reverse().join("."):"—";
 const ROLE={zootechnician:"Зоотехник",veterinarian:"Ветврач",operator:"Оператор",manager:"Руководитель"};
 const S={token:sessionStorage.getItem("t"),user:null,perms:[],tab:"herd",searchSeq:0};
+const API_BASE=String(window.HERDOS_API_BASE||"").replace(/\/+$/,"");
 
+function apiUrl(path){
+  if(!API_BASE&&location.hostname.endsWith("github.io"))
+    throw new Error("Backend ещё не подключён к сайту. Укажите его адрес в config.js после развёртывания сервера.");
+  return API_BASE+path;
+}
 async function api(path,opt={}){
   opt.headers=Object.assign({},opt.headers||{}); if(S.token) opt.headers.Authorization="Bearer "+S.token;
-  const r=await fetch(path,opt);
+  const r=await fetch(apiUrl(path),opt);
   if(r.status===401&&S.token){logout();throw new Error("Сессия закончилась, войдите снова");}
   const body=await jsonResponse(r);
   if(!r.ok) throw new Error((body&&(typeof body.detail==="string"?body.detail:JSON.stringify(body.detail)))||("Ошибка "+r.status));
@@ -150,7 +157,7 @@ async function renderLogin(msg){
 }
 async function doLogin(u,p){
   try{
-    const r=await fetch("/api/auth/login",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({username:u,password:p})});
+    const r=await fetch(apiUrl("/api/auth/login"),{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({username:u,password:p})});
     const b=await jsonResponse(r); if(!r.ok) throw new Error(b.detail||"Ошибка входа");
     S.token=b.access_token;sessionStorage.setItem("t",S.token);S.user=b.user;S.perms=b.permissions;S.tab="herd";renderShell();
   }catch(e){const el=$("#lerr"); if(el) el.textContent=e.message;}
@@ -251,7 +258,7 @@ async function showPassport(id){
 let FILE=null;
 function renderImport(){
   $("#main").innerHTML=`<div class="eyebrow">Работа с данными</div><h1>Загрузка из Excel</h1><p class="sub">Проверьте содержимое книги перед импортом. Записи попадут в базу только после вашего подтверждения.</p>
-  <div class="drop" style="margin-top:22px"><div class="metric-icon" style="margin:0 auto 14px">↥</div><h2>Загрузите книгу хозяйства</h2><p class="mut">Поддерживаются файлы .xlsx, .xlsm и .xls</p><label class="primary">Выбрать файл<input type="file" id="f" accept=".xlsx,.xlsm,.xls" hidden></label><div id="fn" class="mut" style="margin-top:12px"></div></div>
+  <div class="drop" style="margin-top:22px"><div class="metric-icon" style="margin:0 auto 14px">↥</div><h2>Загрузите книгу хозяйства</h2><p class="mut">Поддерживаются файлы .xlsx и .xlsm</p><label class="primary">Выбрать файл<input type="file" id="f" accept=".xlsx,.xlsm" hidden></label><div id="fn" class="mut" style="margin-top:12px"></div></div>
   <div id="out"></div><div class="section-head"><h2>История загрузок</h2><span class="mut">Последние 8 операций</span></div><div class="card"><div id="hist" class="mut">Загрузка истории…</div></div>`;
   $("#f").onchange=e=>{FILE=e.target.files[0]; $("#fn").textContent=FILE?FILE.name:""; if(FILE) preview();};
   loadHistory();
@@ -284,7 +291,7 @@ async function commit(){
   const b=$("#go"); b.disabled=true; b.textContent="Загружаю…";
   try{
     const r=await api("/api/import/commit",{method:"POST",body:fd()}), s=r.stats;
-    $("#res").innerHTML=`<div class="card ok" style="margin-top:12px"><b>Готово.</b> Новых животных: ${s.animals_created}, новых событий: ${s.events_inserted}${s.events_skipped_existing&&Object.keys(s.events_skipped_existing).length?`, уже были в базе: ${Object.values(s.events_skipped_existing).reduce((a,b)=>a+b,0)}`:""}. <a style="color:var(--blue);cursor:pointer" id="seeherd">Посмотреть стадо</a></div>`;
+    $("#res").innerHTML=`<div class="card ok" style="margin-top:12px"><b>Готово.</b> Новых животных: ${s.animals_created}, новых событий: ${s.events_inserted}${s.unlinked_rows?`, строк требуют ручной проверки: ${s.unlinked_rows}`:""}${s.events_skipped_existing&&Object.keys(s.events_skipped_existing).length?`, уже были в базе: ${Object.values(s.events_skipped_existing).reduce((a,b)=>a+b,0)}`:""}. <a style="color:var(--blue);cursor:pointer" id="seeherd">Посмотреть стадо</a></div>`;
     $("#seeherd").onclick=()=>{S.tab="herd";renderShell();}; b.style.display="none"; loadHistory();
   }catch(e){b.disabled=false;b.textContent="Загрузить в базу";$("#res").innerHTML=`<div class="err">${esc(e.message)}</div>`;}
 }

@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: herdos-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: HERDOS_DATABASE_URL
+        fromDatabase:
+          name: herdos-db
+          property: connectionString
+      - key: HERDOS_ADMIN_USERNAME
+        sync: false
+      - key: HERDOS_ADMIN_PASSWORD
+        sync: false
+      - key: HERDOS_JWT_SECRET
+        generateValue: true
+      - key: HERDOS_ADMIN_ROLE
+        value: manager
+      - key: HERDOS_CORS_ORIGINS
+        value: https://yeera104.github.io
+
+databases:
+  - name: herdos-db
+    databaseName: herdos
+    user: herdos
+    plan: free
