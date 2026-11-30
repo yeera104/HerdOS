@@ -150,24 +150,29 @@ def test_inventory_number_resolution_respects_identifier_dates():
     assert resolve_inv("420", date(2017, 6, 1)) is None
 
 
-def test_public_demo_roles_are_read_only():
+def test_public_admin_demo_can_preview_and_import():
     with TestClient(app) as client:
-        master = client.post("/api/auth/demo/master")
-        assert master.status_code == 200
-        master_headers = {"Authorization": f"Bearer {master.json()['access_token']}"}
-        assert "import:run" not in master.json()["permissions"]
-        assert client.get("/api/herd/summary", headers=master_headers).status_code == 200
-        assert client.get("/api/import/history", headers=master_headers).status_code == 403
-        upload = {"file": ("sample.xlsx", b"not imported", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")}
-        assert client.post("/api/import/preview", headers=master_headers, files=upload).status_code == 403
-
+        assert client.post("/api/import/preview", files={
+            "file": ("sample.xlsx", _workbook_bytes(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+        }).status_code == 401
+        assert client.post("/api/auth/demo/master").status_code == 404
         admin = client.post("/api/auth/demo/admin")
         assert admin.status_code == 200
         admin_headers = {"Authorization": f"Bearer {admin.json()['access_token']}"}
+        assert "animals:read" in admin.json()["permissions"]
         assert "imports:read" in admin.json()["permissions"]
-        assert "import:run" not in admin.json()["permissions"]
+        assert "import:run" in admin.json()["permissions"]
         assert client.get("/api/import/history", headers=admin_headers).status_code == 200
-        assert client.post("/api/import/commit", headers=admin_headers, files=upload).status_code == 403
+        upload = {
+            "file": ("sample.xlsx", _workbook_bytes(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+        }
+        preview = client.post("/api/import/preview", headers=admin_headers, files=upload)
+        assert preview.status_code == 200
+        assert preview.json()["can_commit"] is True
+        assert preview.json()["stats"]["animals_total"] == 2
+        imported = client.post("/api/import/commit", headers=admin_headers, files=upload)
+        assert imported.status_code == 200
+        assert imported.json()["stats"]["animals_created"] == 2
         assert client.post("/api/auth/demo/manager").status_code == 404
 
     engine.dispose()

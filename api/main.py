@@ -34,11 +34,9 @@ ROLE_PERMISSIONS = {
     "zootechnician": {"animals:read", "imports:read", "import:run"},
     "veterinarian": {"animals:read"},
     "operator": {"animals:read"},
-    "demo_master": {"animals:read"},
-    "demo_admin": {"animals:read", "imports:read"},
+    "demo_admin": {"animals:read", "imports:read", "import:run"},
 }
 DEMO_ROLES = {
-    "master": {"role": "demo_master", "label": "Мастер"},
     "admin": {"role": "demo_admin", "label": "Администратор"},
 }
 MAX_UPLOAD_BYTES = 25 * 1024 * 1024
